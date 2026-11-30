@@ -30,7 +30,7 @@ try:
 except Exception: pass
 try:
     s=json.load(open(f'{SC}/last_collect.json'))
-    if s.get('fill_gap'): print(f"WARN: fills gap — {s['fill_gap']}"); warn+=1
+    if (s.get('fill_gap') or {}).get('gap'): print(f"WARN: fills gap — {s['fill_gap']}"); warn+=1
 except Exception as e: print(f'WARN: cannot read last_collect.json ({e})'); warn+=1
 try:
     for f in ['extras.json','x_posts.json','trades_table.json']:
