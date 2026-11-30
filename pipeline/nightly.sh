@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Nightly refresh for the 熬鹰 strategy site. Usage: /workspace/aoying/scripts/nightly.sh
+set -uo pipefail
+cd /workspace/aoying/scripts
+LOG=/workspace/aoying/scripts/nightly.log
+exec > >(tee -a "$LOG") 2>&1
+echo "=== nightly $(date '+%F %T %Z') ==="
+# proxy settings (KEY, HOST, PORT) live in .env.local, which is not committed
+[ -f /workspace/aoying/scripts/.env.local ] && . /workspace/aoying/scripts/.env.local
+: "${KEY:?set KEY in .env.local}" "${HOST:?set HOST in .env.local}"; PORT=${PORT:-1088}
+OPENED=0
+if ! curl -s -m 8 --socks5-hostname 127.0.0.1:$PORT https://fapi.binance.com/fapi/v1/ping >/dev/null 2>&1; then
+  ssh -i "$KEY" -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -f -N -D 127.0.0.1:$PORT "$HOST" || { echo "FAIL: cannot open SOCKS tunnel"; exit 1; }
+  OPENED=1; sleep 2
+fi
+cleanup(){ [ "$OPENED" = 1 ] && pkill -f "ssh -i $KEY .* -D 127.0.0.1:$PORT" ; true; }
+trap cleanup EXIT
+python3 collect.py 2>collect.err; RC=$?; cat collect.err
+[ $RC = 0 ] || { echo "FAIL: collect"; exit 1; }
+NWARN=$(grep -c '^WARN' collect.err 2>/dev/null || true)
+python3 klines.py    || { echo "FAIL: klines"; exit 1; }
+python3 analyze.py > analyze.log 2>&1 || { echo "FAIL: analyze (see analyze.log)"; tail -20 analyze.log; exit 1; }
+python3 xanalyze.py > xanalyze.log 2>&1 || { echo "FAIL: xanalyze (see xanalyze.log)"; tail -20 xanalyze.log; exit 1; }
+python3 report.py    || { echo "FAIL: report"; exit 1; }
+python3 build_site.py || { echo "FAIL: build_site"; exit 1; }
+python3 - <<'PY'
+import json,datetime
+s=json.load(open('/workspace/aoying/scripts/last_collect.json'))
+new=s.get('new_positions',[])
+print(f"new closed positions: {len(new)} | new orders: {s['order-history']['new']} | new fills: {s['trade-history']['new']} | totals: positions {s['position-history']['total']}, orders {s['order-history']['total']}, fills {s['trade-history']['total']}")
+tz=datetime.timezone(datetime.timedelta(hours=8))
+for r in sorted(new,key=lambda r:r['opened']):
+    o=datetime.datetime.fromtimestamp(r['opened']/1000,tz).strftime('%m-%d %H:%M'); c=datetime.datetime.fromtimestamp(r['closed']/1000,tz).strftime('%m-%d %H:%M')
+    print(f"  {r['symbol']:<14} {r['side']:<5} {o} → {c} SGT  PnL {r['closingPnl']:+,.0f} USDT  lev {r['leverage']}x")
+PY
+# keep a copy of the pipeline (minus logs, local secrets and caches) in the repo
+python3 /workspace/aoying/scripts/sync_pipeline.py || echo 'WARN: pipeline mirror failed'
+cd /workspace/aoying/site-repo
+git add -A
+if git diff --cached --quiet; then echo "site: no changes"; else
+  git commit -qm "Nightly data refresh $(date '+%F')" || { echo "FAIL: git commit"; exit 1; }
+  git pull -q --rebase origin main || { git rebase --abort 2>/dev/null; echo "FAIL: git pull --rebase (remote has conflicting changes)"; exit 1; }
+  git push -q origin HEAD:main || { echo "FAIL: git push"; exit 1; }
+  echo "site: pushed $(git rev-parse --short HEAD) → https://0xverybigorange.github.io/aoying-strategy/"
+fi
+[ "${NWARN:-0}" != 0 ] && echo "WARN: collect reported ${NWARN} endpoint warning(s), see above"
+echo "=== done $(date '+%T') ==="

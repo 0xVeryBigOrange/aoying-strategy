@@ -1,6 +1,6 @@
 # 熬鹰资本 (Binance lead portfolio 5075281354358777856): strategy deep dive
 
-> Generated 2026-11-30 16:16 (Singapore time, UTC+8). Sources: Binance copy-trading public endpoints (unofficial, may change), Binance USDⓈ-M public klines, and the trader's own public posts on X (@thankUcrypto). **Everything about which indicators he uses is statistical inference from his fills, not a strategy he has published. Not investment advice.**
+> Generated 2026-11-30 16:33 (Singapore time, UTC+8). Sources: Binance copy-trading public endpoints (unofficial, may change), Binance USDⓈ-M public klines, and the trader's own public posts on X (@thankUcrypto). **Everything about which indicators he uses is statistical inference from his fills, not a strategy he has published. Not investment advice.**
 
 > **TL;DR:** Event-driven, unafraid to short, quick to press winners: 熬鹰's 108 live trades (Jul 31–Nov 30) netted 1.44M USDT, with a 74% win rate on shorts and one big ETH short capturing 66% of the profit. His core skill: sizing up and holding on when a big move comes. (73% of his 128 adds were made while in profit; median hold 15.62h, shorts 22.55h)
 
@@ -23,7 +23,7 @@
 | Fills | 6994 | 2026-11-21 → 2026-11-30 | Endpoint reports 62,025 but hard-caps at 6,000 (about the last 7 days); time filters are ignored; accumulated nightly |
 | Transfers | 16 | 2026-06-03 → 2026-11-26 | complete |
 | Daily ROI/PnL | 181×2 | 2026-06-04 → 2026-11-30 | complete; the AUM/MDD daily endpoints actually return PnL and are not used |
-| X posts | 628 | 2026-07-28 → 2026-11-30 | full-archive search: every original post plus trade-keyword replies; 241 hand-labelled |
+| X posts | 999 | 2026-06-01 → 2026-11-30 | full-archive search: every original post and reply (edited re-posts deduplicated); 343 hand-labelled |
 | Klines | 24 symbols × 1m/5m/15m/1h/4h/1d | covers every entry and exit | 1m only for the window 16h before to 8h after each timestamp |
 
 **Not obtainable:** current open positions (he hides them from non-copiers); position detail before Jul 31; his 9 closed older lead portfolios (no public endpoint lists their IDs, and every guessed path returned 404); fills beyond the 6,000 cap. The third-party site trade-replayer.com has 55 position segments from Sep 2 to Nov 18, mostly paywalled. I did not use its data, only checked public conclusions against it (e.g. the ETH short of about +942k USDT).
@@ -206,27 +206,27 @@ Reading: in the 5 minutes to 1 hour before entry, price had already moved his wa
 
 **What a copier might have got (rough simulation):** the lead balance at each entry is back-filled from the current margin balance, each closed position is converted to a % of that balance, and the results are compounded in order. Gross ≈ 36.097×. After ~5 bp slippage per side and a 10% profit share on winners ≈ 13.812× (2026-08-05 to 2026-11-30), with a max drawdown of about 51.6%, close to Binance's reported 90D max drawdown of 48.8%. The worst single trade is ≈ −28% of balance (MU long, Nov 4). Illustration only: funding, unrealized PnL, overlapping positions and copy latency are ignored, and a copier's result depends heavily on when they joined. Binance reports 12,285,908 USDT total copier PnL.
 
-**Entries vs his X posts:** of all 108 entries, 71.3% have a post within ±2h, against 41.9% for random times. 61.0% of those posts came *after* the entry (median gap ≈ 22.7 min). Posts near entries are mostly **commentary on positions he already holds**: useful for understanding his reasoning, not as trade signals. He posts about 5 times a day, so the random baseline is already high.
+**Entries vs his X posts:** of all 108 entries, 72.2% have a post within ±2h, against 35.0% for random times. 60.3% of those posts came *after* the entry (median gap ≈ 17.65 min). Posts near entries are mostly **commentary on positions he already holds**: useful for understanding his reasoning, not as trade signals. He posts about 5 times a day, so the random baseline is already high.
 
 **MAE/MFE fix:** positions whose whole hold is covered by 1-minute candles (77 of 108) now use 1m data for max adverse/favourable excursion, which corrects inflated values on short trades (e.g. KAVA: −7.65% → −1.64%).
 
 ## 8. Posts × Trades: how he shares his trading (statistical observation)
 
-**Data:** every original post since Jul 28 plus trade-keyword replies (628 posts), 241 hand-labelled as position disclosure / directional call / macro / follower-impact. 126 directional posts that name a symbol he traded give 165 post × symbol pairs, each aligned with his position at that moment.
+**Data:** every original post and reply since Jun 1 (999 posts), 343 hand-labelled as position disclosure / directional call / macro / follower-impact. 182 directional posts that name a symbol he traded give 250 post × symbol pairs, each aligned with his position at that moment.
 
-**1. His posts mostly share the thinking behind positions he already holds; they are commentary, not trade signals (high confidence).** 64 of 165 pairs were shared while he held a same-direction position, usually once the idea had started to play out (median ≈ 5.9h after entry). His 91 views shared without a position were followed by no measurable price change.
+**1. His posts mostly share the thinking behind positions he already holds; they are commentary, not trade signals (high confidence).** 65 of 250 pairs were shared while he held a same-direction position, usually once the idea had started to play out (median ≈ 6.1h after entry). His 173 views shared without a position were followed by no measurable price change.
 
-**2. Positions he shares are usually held much longer (medium).** Median post→close 1242 min; only 14.1% close within 2h; 81.0% of the hold is still ahead at post time; first reduce after a post at a median 1228 min (n=16). He mostly shares positions he intends to hold.
+**2. Positions he shares are usually held much longer (medium).** Median post→close 1242 min; only 13.8% close within 2h; 81.0% of the hold is still ahead at post time; first reduce after a post at a median 1228 min (n=16). He mostly shares positions he intends to hold.
 
-**3. A small 15–30 min continuation after in-position posts that fades by 1–4h (medium-low).** +15m +0.36% vs +0.01% (z 4.09), +30m +0.41% vs +0.01% (z 3.78), +1h -0.09% vs +0.02% (z -0.83), +4h -0.17% vs +0.11% (z -1.03). Against a momentum-matched baseline (random times that also had a prior-1h move the same way): +15m +0.37% vs -0.00% (z 3.83), +30m +0.43% vs -0.02% (z 3.38), +1h +0.33% vs +0.01% (z 1.77). Calls with no position: +15m -0.02% vs -0.00% (z -0.33), no effect. Taker buy/sell share after posts does not change significantly.
+**3. A small 15–30 min continuation after in-position posts that fades by 1–4h (medium-low).** +15m +0.33% vs -0.01% (z 4.0), +30m +0.34% vs +0.02% (z 2.79), +1h -0.11% vs +0.04% (z -1.0), +4h -0.16% vs +0.14% (z -1.05). Against a momentum-matched baseline (random times that also had a prior-1h move the same way): +15m +0.31% vs -0.06% (z 3.04), +30m +0.33% vs -0.14% (z 2.75), +1h +0.03% vs -0.27% (z 1.21). Calls with no position: +15m +0.00% vs +0.01% (z -0.29), no effect. Taker buy/sell share after posts does not change significantly.
 
-**4. Scale has a footprint: 1,000 copiers fill alongside him, most visibly on tokenised US stocks outside US hours (medium-high).** Opens: +1m +0.08% vs -0.00% (z 6.21). TradFi tokens off-hours: opens +1m +0.12% vs -0.01% (z 5.03) but +1h -0.38% vs -0.25% (z -0.54); closes +15m -0.39% vs -0.00% (z -4.34), i.e. the brief impact of copiers closing alongside him fades. No such effect in regular US hours (opens +1m +0.03% vs -0.01% (z 1.03)). This is the natural footprint of large-scale copy trading in thin books; he has discussed it openly and adjusted how he shares positions (see quotes).
+**4. Scale has a footprint: 1,000 copiers fill alongside him, most visibly on tokenised US stocks outside US hours (medium-high).** Opens: +1m +0.08% vs -0.00% (z 6.43). TradFi tokens off-hours: opens +1m +0.12% vs +0.01% (z 5.0) but +1h -0.38% vs -0.11% (z -1.43); closes +15m -0.39% vs +0.01% (z -3.91), i.e. the brief impact of copiers closing alongside him fades. No such effect in regular US hours (opens +1m +0.03% vs +0.01% (z 0.87)). This is the natural footprint of large-scale copy trading in thin books; he has discussed it openly and adjusted how he shares positions (see quotes).
 
-**5. He enters with momentum and exits with discipline on pullbacks (medium-high).** In the 5 min before opens, price already moved his way +0.39% vs -0.01% (z 15.03); before closes, price moved in the closing direction (against his position) +0.48% vs +0.00% (z 16.08). Positions with an in-hold post: last hour before exit median -0.87%, next hour after close +0.35% still his way, reversal only 22.5% (vs 41.2% without a post).
+**5. He enters with momentum and exits with discipline on pullbacks (medium-high).** In the 5 min before opens, price already moved his way +0.39% vs -0.02% (z 13.87); before closes, price moved in the closing direction (against his position) +0.48% vs +0.03% (z 9.91). Positions with an in-hold post: last hour before exit median -0.87%, next hour after close +0.35% still his way, reversal only 22.5% (vs 41.2% without a post).
 
 **6. The trades he chooses to share tend to be the big swings he holds with conviction (high).** 40 positions with an in-hold post: win 80.0%, 1,477,007 USDT, median hold 27.6h. 68 without: win 57.4%, -41,235 USDT. He tends to share once an idea is confirmed and he plans to hold; that reflects his skill at catching and holding big swings.
 
-**7. Macro events: he trades them, but they are not his edge (low, small samples).** 27 trades opened within 24h of an event: win 59.3%, -142,359 USDT; the other 81: win 67.9%, 1,578,132 USDT. CPI 8 trades, win 87.5% (258,774); NFP 12, win 41.7% (-278,504); FOMC 3 (-132,689). 46 macro posts.
+**7. Macro events: he trades them, but they are not his edge (low, small samples).** 27 trades opened within 24h of an event: win 59.3%, -142,359 USDT; the other 81: win 67.9%, 1,578,132 USDT. CPI 8 trades, win 87.5% (258,774); NFP 12, win 41.7% (-278,504); FOMC 3 (-132,689). 57 macro posts.
 
 **8. Copier scale:** 1000/1000 copiers (full), 2046 ever, 100419 mock copiers, copy AUM ≈ 7,194,576 USDT = 13.9× his 518,536 margin. Binance's AUM chart endpoint actually returns PnL, so 'do posts bring in copier money?' cannot be tested yet; the nightly job now logs a daily snapshot.
 
