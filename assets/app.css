@@ -55,7 +55,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--card2)}
 .note{font-size:13px;color:var(--mut);background:var(--bg2);border-left:3px solid var(--acc2);padding:10px 12px;border-radius:8px;margin:12px 0}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
 .filters select,.filters input{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13.5px}
-.filters input{flex:1;min-width:140px}
+.filters input:not([type=checkbox]){flex:1;min-width:140px}.filters input[type=checkbox]{accent-color:var(--acc);width:15px;height:15px}
 .tl{position:relative;padding-left:18px}.tl:before{content:"";position:absolute;left:5px;top:4px;bottom:4px;width:2px;background:var(--line)}
 .post{position:relative;margin:0 0 12px}.post:before{content:"";position:absolute;left:-17px;top:16px;width:10px;height:10px;border-radius:50%;background:var(--dim);border:2px solid var(--bg)}
 .post.rel:before{background:var(--acc)}
