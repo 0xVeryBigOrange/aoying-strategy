@@ -43,7 +43,21 @@ function render(){
   drawEquity('closed');drawCopier();bindAll();
 }
 
-function hero(S){const L=S.lead;return `<div class="hero"><h1>${T('熬鹰资本：从 '+NP()+' 笔实盘反推他的交易策略','熬鹰资本 (Aoying): reverse-engineering a strategy from '+NP()+' live trades')}</h1>
+function verdict(S){const st=S.stats,o=st.overall,sh=st.short,PT=D.posts_trades||{},c=(PT.state||{}).counts||{};
+ const top=[...D.trades_table].sort((a,b)=>b.pnl_usdt-a.pnl_usdt)[0]||{};const ts=st.top1_share_of_pnl||0;
+ const wan=x=>(x/1e4).toFixed(0)+' 万 U',mm=x=>(Math.abs(x)>=1e6?(x/1e6).toFixed(2)+'M':(x/1e3).toFixed(0)+'K')+' USDT';
+ const all=sh.pnl>=o.pnl,tsym=top.asset||'',tside=top.side==='Short'?T('空单','short'):T('多单','long');
+ const ia=c.in_same||0,ib=Math.max(c.opens_after||0,1);
+ const zh=`先建仓、后发帖，靠少数几笔大空单定胜负：${NP()} 笔实盘净赚 <em>${wan(o.pnl)}</em>，${all?'利润全部来自空单':'利润主要来自空单'}，一笔 ${tsym} ${tside}就占 <em>${pct(ts,0)}</em>。“喊单出货”的说法，数据并不支持。`;
+ const en=`Position first, post later, and let a few big shorts do the heavy lifting: ${NP()} live trades netted <em>${mm(o.pnl)}</em>, ${all?'all of it from shorts':'mostly from shorts'}, and a single ${tsym} ${tside} is <em>${pct(ts,0)}</em> of it. The data does not support the “call and dump” story.`;
+ const chips=[[T('空单胜率','Short win rate'),pct(sh.win_rate,0),T(`${sh.n} 笔 · ${money(sh.pnl)} U`,`${sh.n} trades · ${money(sh.pnl)} U`)],
+  [T('先建仓 vs 先发帖','Entered before posting vs after'),`${ia} : ${c.opens_after||0}`,T('发帖时已持同向仓 vs 发帖后才开仓','already in position vs opened after the post')],
+  [T(`单笔 ${tsym} ${tside}占总利润`,`One ${tsym} ${tside}, share of profit`),pct(ts,0),T(`${money(top.pnl_usdt||0)} U`,`${money(top.pnl_usdt||0)} U`)],
+  [T('去掉最大 3 笔后','Without the top 3 trades'),money(st.pnl_ex_top3)+' U',T('其余 '+(NP()-3)+' 笔基本打平',(NP()-3)+' other trades ≈ break-even')]];
+ return `<div class="verdict"><span class="vbadge">${T('一句话结论','TL;DR')}</span><p class="vtext">${T(zh,en)}</p>
+ <div class="vchips">${chips.map(x=>`<div class="vchip"><div class="vl">${x[0]}</div><div class="vv">${x[1]}</div><div class="vs">${x[2]}</div></div>`).join('')}</div>
+ <a class="vby" href="https://x.com/0xVeryBigOrange" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>${T('分析：大橙子 @0xVeryBigOrange','Analysis by 大橙子 @0xVeryBigOrange')}</a></div>`}
+function hero(S){const L=S.lead;return `<div class="hero">${verdict(S)}<h1>${T('熬鹰资本：从 '+NP()+' 笔实盘反推他的交易策略','熬鹰资本 (Aoying): reverse-engineering a strategy from '+NP()+' live trades')}</h1>
  <p>${T('币安带单号','Binance lead portfolio')} <a href="https://www.binance.com/zh-CN/copy-trading/lead-details/${L.portfolio_id}" target="_blank" rel="noopener">${L.portfolio_id}</a> · X <a href="https://x.com/thankUcrypto" target="_blank" rel="noopener">@thankUcrypto</a></p>
  <div style="margin-top:10px">${(L.tags||[]).map(t=>`<span class="badge">${esc(t)}</span>`).join('')}<span class="badge">${T('跟单','Copiers')} ${L.followers}/1000</span><span class="badge">${T('分润','Profit share')} ${L.profit_share}%</span></div>
  <div class="disc">⚠️ <b>${T('免责声明：','Disclaimer: ')}</b>${T('本站的“策略/指标”内容全部是根据公开成交记录做的<b>统计推断</b>，不是熬鹰本人公布的策略，<b>不构成任何投资建议</b>。数据截至 '+ASOF()+'，来自币安网页背后的公开/非官方接口，可能不完整或随时变化。他本人在带单简介里写着“超高杠杆，不建议跟”。','Everything about his "strategy" or "indicators" here is <b>statistical inference</b> from public fills. It is not the trader\'s own published method and <b>not investment advice</b>. Data as of '+ASOF()+' from Binance\'s public/unofficial web endpoints; it may be incomplete or change. His own profile says "ultra-high leverage, not recommended to copy".')}</div></div>`}
@@ -124,7 +138,7 @@ function profile(S){const st=S.stats,H=D.histograms,O=S.orders,tf=S.timeframe_fi
  const wd=T(['一','二','三','四','五','六','日'],['Mon','Tue','Wed','Thu','Fri','Sat','Sun']);
  return `<section id="profile"><h2>${T('二、策略画像（推断）','2 · Strategy profile (inference)')}</h2>
  <p class="sub">${T('一句话：大级别找极端和事件，小级别等放量启动时追进去；顺势加仓、重仓集中；主观止损，拿 1–3 天吃一段。收益严重依赖少数几笔大空单。','In one line: find extremes and catalysts on the higher timeframe, chase the volume ignition on the lower timeframe, pyramid into winners with heavy concentrated size, stop out by judgement and ride 1–3 day swings. Results depend on a few big shorts.')}</p>
- <div class="note">${T('你猜对了一半：<b>入场扳机在分钟级（1m/5m）</b>，但<b>持仓是小时到天级</b>（中位 15.5 小时）。他自己说：“我不信任单纯的 k 线，但是我也会通过 k 线判断市场结构和模糊的市场情绪。”','Half right: the <b>entry trigger is minute-level (1m/5m)</b>, but <b>holds are hours to days</b> (median 15.5h). In his words: "I don\'t trust candles alone, but I use them to judge market structure and fuzzy sentiment."')}</div>
+ <div class="note">${T('一句话：<b>入场扳机在分钟级（1m/5m）</b>，但<b>持仓是小时到天级</b>（中位 15.5 小时）。他自己说：“我不信任单纯的 k 线，但是我也会通过 k 线判断市场结构和模糊的市场情绪。”','In short: the <b>entry trigger is minute-level (1m/5m)</b>, but <b>holds are hours to days</b> (median 15.5h). In his words: "I don\'t trust candles alone, but I use them to judge market structure and fuzzy sentiment."')}</div>
  ${playbookCard(S)}<h3>${T('五步打法（细节）','The five-step playbook (detail)')}</h3><div class="grid g2 play">${play.map(p=>`<div class="card"><h4>${p[0]}</h4><p>${p[1]}</p></div>`).join('')}</div>
  <h3>${T('假设排名（按可信度）','Ranked hypotheses (by confidence)')}</h3>
  <div class="grid g2">${hyp.map((h,i)=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b>${i+1}. ${h[0]}</b><span class="conf ${cl[h[1]][0]}" style="flex:none">${cl[h[1]][1]}</span></div><div class="mut" style="font-size:13.5px;margin-top:4px">${h[2]}</div></div>`).join('')}</div>
@@ -299,7 +313,7 @@ function postsx(){const X=D.posts_trades,S=X.state,I=S.in_same,C=X.copiers,PS=X.
   ['2026-11-26','公开账户英伟达是因为用户能跟满。','"I put NVDA on the public account because followers can fill fully."']];
  const counter=(S.in_same.n?X.state_rows.filter(r=>r.state==='in_same'&&r.pnl<0):[]).filter((r,i,a)=>a.findIndex(x=>x.pos_id===r.pos_id)===i);
  return `<section id="postsx"><h2>${T('六、推文 × 交易（推断）','6 · Posts × Trades (inference)')}</h2>
- <p class="sub">${T('检验一个猜测：他是否把技术面、情绪、宏观和公开喊单结合起来，用推文和 1000 名跟单者把流动性拉到自己方向，再顺势离场。','Testing a hypothesis: does he combine technicals, sentiment, macro and public calls, using his posts and 1,000 copiers to pull liquidity his way and then exit into it?')}</p>
+ <p class="sub">${T('市场上常见一种说法：他把技术面、情绪、宏观和公开喊单结合起来，用推文和 1000 名跟单者把流动性拉到自己方向，再顺势离场。本节用全部推文和逐笔成交检验这个说法。','A common claim is that he combines technicals, sentiment, macro and public calls, using his posts and 1,000 copiers to pull liquidity his way and then exit into it. This section tests that claim against every post and every fill.')}</p>
  <div class="disc">⚖️ ${T('以下全部是基于公开数据的<b>统计推断</b>，不是指控。推文和价格同时出现，不代表推文造成了价格变化。分类是人工标注，有主观性。','Everything below is <b>statistical inference</b> from public data, not an accusation. A post and a price move happening together does not mean the post caused the move. Post labels are hand-assigned and partly subjective.')}</div>
  <div class="grid g4" style="margin-top:12px">${k(T('收集推文','Posts collected'),fmt(PS.n),T(`${PS.first.slice(0,10)} → ${PS.last.slice(5,10)} · 原创 ${PS.n_original} + 交易相关回复 ${PS.n_reply_keyword}`,`${PS.first.slice(0,10)} → ${PS.last.slice(5,10)} · ${PS.n_original} original + ${PS.n_reply_keyword} trade-related replies`))}
   ${k(T('人工标注','Hand-labelled'),fmt(PS.labeled),T(`自曝持仓 ${PS.by_cls.P||0} · 观点 ${PS.by_cls.C||0} · 宏观 ${PS.by_cls.M||0} · 谈跟单 ${PS.by_cls.F||0}`,`Position ${PS.by_cls.P||0} · call ${PS.by_cls.C||0} · macro ${PS.by_cls.M||0} · follower ${PS.by_cls.F||0}`))}
