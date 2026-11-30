@@ -1,6 +1,6 @@
 # 熬鹰资本 (Binance lead portfolio 5075281354358777856): strategy deep dive
 
-> Generated 2026-11-30 08:42 (Singapore time, UTC+8). Sources: Binance copy-trading public endpoints (unofficial, may change), Binance USDⓈ-M public klines, and the trader's own public posts on X (@thankUcrypto). **Everything about which indicators he uses is statistical inference from his fills, not a strategy he has published. Not investment advice.**
+> Generated 2026-11-30 08:43 (Singapore time, UTC+8). Sources: Binance copy-trading public endpoints (unofficial, may change), Binance USDⓈ-M public klines, and the trader's own public posts on X (@thankUcrypto). **Everything about which indicators he uses is statistical inference from his fills, not a strategy he has published. Not investment advice.**
 
 ## 1. Key findings
 
@@ -17,7 +17,7 @@
 | Dataset | Rows | Range | Note |
 |---|---|---|---|
 | Closed positions | 107 | 2026-07-31 → 2026-11-28 | All the endpoint returns. Binance's 180D stats count 194 positions, so roughly 87 from Jun 3 to Jul 31 are unreachable |
-| Orders | 264 | 2026-10-01 → 2026-11-28 | Endpoint keeps about 60 days |
+| Orders | 268 | 2026-10-01 → 2026-11-28 | Endpoint keeps about 60 days |
 | Fills | 6050 | 2026-11-21 → 2026-11-28 | Endpoint reports 61,494 but hard-caps at 6,000 (about the last 7 days); time filters are ignored |
 | Transfers | 16 | 2026-06-03 → 2026-11-26 | complete |
 | Daily ROI/PnL/AUM/MDD | 180×4 | 2026-06-03 → 2026-11-29 | complete |
@@ -109,7 +109,7 @@ Leverage settings: {'1.0': 5, '2.0': 28, '3.0': 15, '4.0': 7, '5.0': 25, '6.0': 
 
 ### Scaling in and out
 
-Among the 40 positions with order detail (October onward), open orders per position: {'2': 9, '9': 1, '3': 5, '7': 2, '10': 1, '5': 4, '4': 7, '1': 7, '8': 3, '16': 1}; close orders per position: {'1': 20, '5': 2, '4': 3, '2': 8, '9': 1, '7': 2, '3': 4}. Of 121 add-on orders, 71.9% came after price had already moved his way (median +0.314%). **He pyramids into winners rather than averaging down**, which matches his "never martingale" claim. Order types: opens MARKET 130 / LIMIT 39; closes MARKET 92 / LIMIT 3. Mostly market orders.
+Among the 40 positions with order detail (October onward), open orders per position: {'2': 9, '9': 1, '3': 5, '7': 2, '10': 1, '5': 4, '4': 7, '1': 7, '8': 3, '16': 1}; close orders per position: {'1': 20, '5': 3, '4': 2, '2': 8, '12': 1, '7': 2, '3': 4}. Of 121 add-on orders, 71.9% came after price had already moved his way (median +0.314%). **He pyramids into winners rather than averaging down**, which matches his "never martingale" claim. Order types: opens MARKET 130 / LIMIT 39; closes MARKET 96 / LIMIT 3. Mostly market orders.
 
 Fills (about the last week): 6050 fills group into 33 bursts with a median of 128.0 fills each, mostly within one second. That means **one large market order sweeping the book**, not time-sliced execution. (On Nov 28 he mentioned using a "bot shorting in time slices" on WLFI, but that was not on this lead account.) The account carries the API_KEY_TRADE tag. Fee rates are 2.5 bps on crypto and 1.25 bps on stock perps, fixed by symbol, so maker/taker share cannot be inferred.
 
