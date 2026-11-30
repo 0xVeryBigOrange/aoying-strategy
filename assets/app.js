@@ -11,7 +11,7 @@ const money=x=>(x>0?'+':'')+fmt(x);
 const pct=(x,d=1)=>x==null?'–':(x*100).toFixed(d)+'%';
 const cls=x=>x>0?'up':x<0?'dn':'';
 const compact=x=>{const a=Math.abs(x);const s=x<0?'-':'';if(a>=1e6)return s+(a/1e6).toFixed(2)+'M';if(a>=1e3)return s+(a/1e3).toFixed(1)+'K';return s+a.toFixed(0)};
-const SGT=8*3600;const ASOF=()=>(D.summary.generated_sgt||'2026-11-29').slice(0,10);const NP=()=>D.trades_table.length;const R0=()=>D.trades_table.reduce((a,t)=>t.opened_sgt<a?t.opened_sgt:a,'9').slice(0,10);const R1=()=>D.trades_table.reduce((a,t)=>t.closed_sgt>a?t.closed_sgt:a,'0').slice(0,10);
+const SGT=8*3600;const ASOF=()=>(D.summary.generated_sgt||'').slice(0,16)+' (UTC+8)';const MD=x=>+x.slice(5,7)+'/'+ +x.slice(8,10);const ME=x=>['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+x.slice(5,7)]+' '+ +x.slice(8,10);const NP=()=>D.trades_table.length;const R0=()=>D.trades_table.reduce((a,t)=>t.opened_sgt<a?t.opened_sgt:a,'9').slice(0,10);const R1=()=>D.trades_table.reduce((a,t)=>t.closed_sgt>a?t.closed_sgt:a,'0').slice(0,10);
 const sgtMs=s=>Date.parse(s.replace(' ','T')+'+08:00');
 
 const FILES=['summary','equity_curve','histograms','indicator_stats','hypotheses_stats','trades_table','order_markers','copier_sim','x_timing','posts_trades','px/_index'];
@@ -49,8 +49,8 @@ function verdict(S){const st=S.stats,o=st.overall,sh=st.short,PT=D.posts_trades|
  const all=sh.pnl>=o.pnl,tsym=top.asset||'',tside=top.side==='Short'?T('空单','short'):T('多单','long');
  const ia=c.in_same||0,ib=Math.max(c.opens_after||0,1);
  const ad=(S.orders||{}).adds_in_profit_share,adn=(S.orders||{}).adds_total;
- const zh=`事件驱动、敢于做空、顺势加仓：熬鹰 ${NP()} 笔实盘净赚 <em>${wan(o.pnl)}</em>，空单胜率 <em>${pct(sh.win_rate,0)}</em>，一笔 ${tsym} 大${tside}拿下 <em>${pct(ts,0)}</em> 的利润——看准大行情时敢重仓、拿得住，是他最核心的本事。`;
- const en=`Event-driven, unafraid to short, quick to press winners: 熬鹰's ${NP()} live trades netted <em>${mm(o.pnl)}</em>, with a <em>${pct(sh.win_rate,0)}</em> win rate on shorts and one big ${tsym} ${tside} capturing <em>${pct(ts,0)}</em> of the profit. His core skill: sizing up and holding on when a big move comes.`;
+ const zh=`事件驱动、敢于做空、顺势加仓：熬鹰 ${MD(R0())}–${MD(R1())} 共 ${NP()} 笔实盘净赚 <em>${wan(o.pnl)}</em>，空单胜率 <em>${pct(sh.win_rate,0)}</em>，一笔 ${tsym} 大${tside}拿下 <em>${pct(ts,0)}</em> 的利润——看准大行情时敢重仓、拿得住，是他最核心的本事。`;
+ const en=`Event-driven, unafraid to short, quick to press winners: 熬鹰's ${NP()} live trades (${ME(R0())}–${ME(R1())}) netted <em>${mm(o.pnl)}</em>, with a <em>${pct(sh.win_rate,0)}</em> win rate on shorts and one big ${tsym} ${tside} capturing <em>${pct(ts,0)}</em> of the profit. His core skill: sizing up and holding on when a big move comes.`;
  const chips=[[T('空单胜率','Short win rate'),pct(sh.win_rate,0),T(`${sh.n} 笔 · ${money(sh.pnl)} U`,`${sh.n} trades · ${money(sh.pnl)} U`)],
   [T('加仓发生在浮盈之后','Adds made while in profit'),pct(ad,0),T(`共 ${adn} 次加仓 · 多给赚钱的仓位加码`,`${adn} adds · mostly pressing winners`)],
   [T(`单笔 ${tsym} ${tside}占总利润`,`One ${tsym} ${tside}, share of profit`),pct(ts,0),T(`${money(top.pnl_usdt||0)} U · 抓住大波段`,`${money(top.pnl_usdt||0)} U · one big swing`)],
@@ -66,13 +66,16 @@ function hero(S){const L=S.lead;return `<div class="hero">${verdict(S)}<h1>${T('
 
 function overview(S){const st=S.stats,o=st.overall,BP=S.binance_performance,L=S.lead;
  const k=(l,v,s,c)=>`<div class="card kpi"><div class="l">${l}</div><div class="v ${c||''}">${v}</div><div class="s">${s||''}</div></div>`;
- const cov=[[T('平仓仓位','Closed positions'),String(NP()),R0()+' → '+R1().slice(5),T('接口上限；币安180天统计共194笔，6/3–7/31 约87笔拿不到','Endpoint limit; Binance 180D stats count 194, ~87 from Jun 3–Jul 31 unreachable')],
+ const E=D.equity_curve||{},TRF=(E.transfers||[]).map(t=>t.time_sgt).sort(),BD=(E.binance_daily||{}).pnl_180d||[],CV=S.coverage||{};
+ const dms=x=>new Date(x+8*3600e3).toISOString().slice(0,10),p0=Date.parse(R0()+'T00:00:00Z')-8*3600e3+8*3600e3,pre=BD.filter(x=>x.dateTime<=p0),prepnl=pre.length?+pre[pre.length-1].value:0,tot=BD.length?+BD[BD.length-1].value:0;
+ const nsym=new Set(D.trades_table.map(t=>t.symbol)).size,ftot=CV.fills_reported_total?fmt(CV.fills_reported_total):'61,494';
+ const cov=[[T('平仓仓位','Closed positions'),String(NP()),R0()+' → '+R1().slice(5),T(`接口上限；币安180天统计共 ${BP.perf_180D.totalOrder} 笔。按币安日线，${R0()} 之前已累计盈亏约 ${(prepnl/1e4).toFixed(0)} 万 U（占累计 ${tot?(prepnl/tot*100).toFixed(0):'–'}%），这段没有逐笔明细`,`Endpoint limit; Binance 180D stats count ${BP.perf_180D.totalOrder}. Per Binance's daily curve, ~${(prepnl/1e6).toFixed(2)}M USDT (${tot?(prepnl/tot*100).toFixed(0):'–'}% of the cumulative total) was earned before ${R0()}, with no per-trade detail`)],
   [T('订单','Orders'),String(S.orders.n),S.orders.first.slice(0,10)+' → '+S.orders.last.slice(5,10),T('接口只保留约60天','Endpoint keeps ~60 days')],
-  [T('逐笔成交','Fills'),fmt(S.fills.n_fills),S.fills.first.slice(0,10)+' → '+S.fills.last.slice(5,10),T('报告共61,494笔，但只能拿最近6,000笔','61,494 reported, only latest 6,000 retrievable')],
-  [T('资金划转','Transfers'),'16','2026-06-03 → 11-26',T('完整','Complete')],
-  [T('收益/回撤/AUM 日线','Daily ROI/PnL/AUM/MDD'),'180×4','2026-06-03 → 11-29',T('完整','Complete')],
+  [T('逐笔成交','Fills'),fmt(S.fills.n_fills),S.fills.first.slice(0,10)+' → '+S.fills.last.slice(5,10),T(`报告共 ${ftot} 笔，但只能拿最近 6,000 笔；每晚累积保存`,`${ftot} reported, only the latest 6,000 retrievable; accumulated nightly`)],
+  [T('资金划转','Transfers'),String(TRF.length),TRF.length?TRF[0].slice(0,10)+' → '+TRF[TRF.length-1].slice(5,10):'–',T('完整','Complete')],
+  [T('收益率/盈亏日线','Daily ROI/PnL'),BD.length+'×2',BD.length?dms(BD[0].dateTime)+' → '+dms(BD[BD.length-1].dateTime).slice(5):'–',T('完整；AUM/回撤日线接口实际返回的是盈亏，未使用','Complete; the AUM/MDD daily endpoints actually return PnL and are not used')],
   [T('X 推文','X posts'),String(D.posts_trades.posts.n),D.posts_trades.posts.first.slice(0,10)+' → '+D.posts_trades.posts.last.slice(5,10),T('全部原创 + 交易相关回复','All originals + trade-related replies')],
-  [T('K线','Klines'),T('24个品种','24 symbols'),'1m–1d',T('覆盖每笔进出场','Covers every entry/exit')]];
+  [T('K线','Klines'),T(nsym+'个品种',nsym+' symbols'),'1m–1d',T('覆盖每笔进出场','Covers every entry/exit')]];
  return `<section id="overview"><h2>${T('一、总览','1 · Overview')}</h2><p class="sub">${T(R0().slice(5)+' – '+R1().slice(5)+' 全部 '+NP()+' 笔已平仓仓位的统计，以及币安官方口径的周期表现','Stats over all '+NP()+' closed positions ('+R0()+' – '+R1()+') plus Binance\'s own period metrics')}</p>
  <div class="grid g4">
   ${k(T('已平仓净盈亏','Closed PnL'),money(o.pnl)+' U',T(`${o.n} 笔仓位`,`${o.n} positions`),cls(o.pnl))}
