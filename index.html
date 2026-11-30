@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>熬鹰资本 策略拆解 · Aoying Strategy Deep Dive</title>
+<meta name="description" content="币安带单员「熬鹰资本」交易记录与策略反推分析 · Reverse-engineering the Binance lead trader 熬鹰资本">
+<meta name="theme-color" content="#0b0e14">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦅</text></svg>">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#overview"><span class="logo">🦅</span><span class="brand-t" id="brandTitle">熬鹰资本 · 策略拆解</span></a>
+    <div class="lang" role="group" aria-label="language">
+      <button id="btn-zh" data-lang="zh">中</button><button id="btn-en" data-lang="en">EN</button>
+    </div>
+  </div>
+  <nav class="wrap nav" id="nav"></nav>
+</header>
+<main class="wrap" id="app"><div class="loading">Loading…</div></main>
+<footer class="footer"><div class="wrap" id="footer"></div></footer>
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true">
+    <div class="modal-head"><div id="modalTitle"></div><button class="x" id="modalClose" aria-label="close">✕</button></div>
+    <div class="tf-row" id="tfRow"></div>
+    <div id="tradeChart" class="tchart"></div>
+    <div class="legend" id="chartLegend"></div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+<script src="assets/vendor/lightweight-charts.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
