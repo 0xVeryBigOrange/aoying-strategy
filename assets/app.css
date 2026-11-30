@@ -100,3 +100,6 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--card2)}
 .split{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}
 @media (max-width:900px){.pb{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr}}
 @media (max-width:640px){.xl{display:none}.xlink{padding:0;width:32px;justify-content:center}.pb{grid-template-columns:1fr}.lang button{padding:6px 11px}.brand-t{font-size:14.5px}.hm td.n{min-width:120px}}
+.ctag{display:inline-block;font-size:10.5px;padding:0 6px;border-radius:999px;border:1px solid;margin-left:4px;vertical-align:1px}
+.z3{color:var(--acc);font-weight:700}.z2{color:#f5d77a}
+#pxPosts .post{margin-left:0}

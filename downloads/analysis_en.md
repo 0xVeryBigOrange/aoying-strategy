@@ -1,6 +1,6 @@
 # 熬鹰资本 (Binance lead portfolio 5075281354358777856): strategy deep dive
 
-> Generated 2026-11-30 08:43 (Singapore time, UTC+8). Sources: Binance copy-trading public endpoints (unofficial, may change), Binance USDⓈ-M public klines, and the trader's own public posts on X (@thankUcrypto). **Everything about which indicators he uses is statistical inference from his fills, not a strategy he has published. Not investment advice.**
+> Generated 2026-11-30 09:02 (Singapore time, UTC+8). Sources: Binance copy-trading public endpoints (unofficial, may change), Binance USDⓈ-M public klines, and the trader's own public posts on X (@thankUcrypto). **Everything about which indicators he uses is statistical inference from his fills, not a strategy he has published. Not investment advice.**
 
 ## 1. Key findings
 
@@ -21,7 +21,7 @@
 | Fills | 6050 | 2026-11-21 → 2026-11-28 | Endpoint reports 61,494 but hard-caps at 6,000 (about the last 7 days); time filters are ignored |
 | Transfers | 16 | 2026-06-03 → 2026-11-26 | complete |
 | Daily ROI/PnL/AUM/MDD | 180×4 | 2026-06-03 → 2026-11-29 | complete |
-| X posts | 110 | 2026-09-15 → 2026-11-30 | keyword search plus a timeline sample, not every post |
+| X posts | 628 | 2026-07-28 → 2026-11-30 | full-archive search: every original post plus trade-keyword replies; 241 hand-labelled |
 | Klines | 24 symbols × 1m/5m/15m/1h/4h/1d | covers every entry and exit | 1m only for the window 16h before to 8h after each timestamp |
 
 **Not obtainable:** current open positions (he hides them from non-copiers); position detail before Jul 31; his 9 closed older lead portfolios (no public endpoint lists their IDs, and every guessed path returned 404); fills beyond the 6,000 cap. The third-party site trade-replayer.com has 55 position segments from Sep 2 to Nov 18, mostly paywalled. I did not use its data, only checked public conclusions against it (e.g. the ETH short of about +942k USDT).
@@ -204,11 +204,36 @@ Reading: in the 5 minutes to 1 hour before entry, price had already moved his wa
 
 **What a copier might have got (rough simulation):** the lead balance at each entry is back-filled from the current margin balance, each closed position is converted to a % of that balance, and the results are compounded in order. Gross ≈ 13.038×. After ~5 bp slippage per side and a 10% profit share on winners ≈ 6.277× (2026-08-05 to 2026-11-28), with a max drawdown of about 46.0%, close to Binance's reported 90D max drawdown of 48.8%. The worst single trade is ≈ −28% of balance (MU long, Nov 4). Illustration only: funding, unrealized PnL, overlapping positions and copy latency are ignored, and a copier's result depends heavily on when they joined. Binance reports 12,676,755 USDT total copier PnL.
 
-**Entries vs his X posts:** of the 52 entries after Sep 15, 26.9% have a post within ±2h, against 12.4% for random times. 71.4% of those posts came *after* the entry (median gap ≈ 26.25 min). He usually **trades first and explains later**, so his posts are not a leading signal. The posts are a sample, so these shares are lower bounds.
+**Entries vs his X posts:** of all 107 entries, 71.0% have a post within ±2h, against 41.9% for random times. 61.8% of those posts came *after* the entry (median gap ≈ 22.45 min). He usually **trades first and explains later**, so his posts are not a leading signal. He posts about 5 times a day, so the random baseline is already high.
 
 **MAE/MFE fix:** positions whose whole hold is covered by 1-minute candles (77 of 107) now use 1m data for max adverse/favourable excursion, which corrects inflated values on short trades (e.g. KAVA: −7.65% → −1.64%).
 
-## 8. Relevant quotes from his X account (@thankUcrypto, Chinese originals)
+## 8. Posts × Trades: is he calling trades to exit into followers? (inference, not accusation)
+
+**Data:** every original post since Jul 28 plus trade-keyword replies (628 posts), 241 hand-labelled as position disclosure / directional call / macro / follower-impact. 126 directional posts that name a symbol he traded give 165 post × symbol pairs, each aligned with his position at that moment.
+
+**1. He enters first, then posts (high confidence).** Already in a same-direction position: 60; posted then opened: 1; in the opposite position: 2; no position: 96. When in position, the median entry→post gap is 237 min, after a +0.76% move his way.
+
+**2. He does not dump right after posting (medium).** Median post→close 1212 min; only 15.0% close within 2h; 81.0% of the hold is still ahead at post time; first reduce after a post at a median 329 min (n=12). 'Post to pump, then dump on followers' is not supported at the post level.
+
+**3. A small 15–30 min continuation after in-position posts that fades by 1–4h (medium-low).** +15m +0.39% vs +0.03% (z 5.05), +30m +0.45% vs +0.05% (z 3.82), +1h -0.12% vs +0.07% (z -1.08), +4h -0.20% vs +0.11% (z -1.11). Against a momentum-matched baseline (random times that also had a prior-1h move the same way): +15m +0.31% vs -0.03% (z 2.83), +30m +0.49% vs -0.05% (z 3.09), +1h +0.07% vs -0.19% (z 1.15). Calls with no position: +15m -0.02% vs -0.00% (z -0.34), no effect. Taker buy/sell share after posts does not change significantly.
+
+**4. The real liquidity edge is in his orders, especially tokenised US stocks outside US hours (medium-high).** Opens: +1m +0.08% vs +0.00% (z 5.81). TradFi tokens off-hours: opens +1m +0.13% vs -0.00% (z 4.94) but +1h -0.34% vs -0.24% (z -0.48); closes +15m -0.40% vs -0.07% (z -3.09), i.e. price snaps back after he and his copiers exit together. No such effect in regular US hours (opens +1m +0.03% vs +0.01% (z 0.78)). This is a structural first-mover effect from 1,000 copiers filling with him in thin books, which he complains about publicly (see quotes).
+
+**5. He chases entries and exits on pullbacks, not into pumps (medium-high).** In the 5 min before opens, price already moved his way +0.40% vs +0.00% (z 10.89); before closes, price moved in the closing direction (against his position) +0.44% vs +0.00% (z 14.76). Positions with an in-hold post: last hour before exit median -0.85%, next hour after close +0.35% still his way, reversal only 23.1% (vs 41.2% without a post).
+
+**6. Positions he posts about make more, but most likely because he talks about the winners (high).** 39 positions with an in-hold post: win 79.5%, 1,433,402 USDT, median hold 25.1h. 68 without: win 57.4%, -41,235 USDT. More likely he posts about trades that are already working and held longer.
+
+**7. Macro events: he trades them, but they are not his edge (low, small samples).** 27 trades opened within 24h of an event: win 59.3%, -142,359 USDT; the other 80: win 67.5%, 1,534,526 USDT. CPI 8 trades, win 87.5% (258,774); NFP 12, win 41.7% (-278,504); FOMC 3 (-132,689). 46 macro posts.
+
+**8. Copier scale:** 1000/1000 copiers (full), 2045 ever, 99537 mock copiers, copy AUM ≈ 7,571,241 USDT = 13.6× his 556,047 margin. Binance's AUM chart endpoint actually returns PnL, so 'do posts bring in copier money?' cannot be tested yet; the nightly job now logs a daily snapshot.
+
+**Counterexamples (in-position posts that lost):** ZAMA 'I'll light the fuse' 8/22 then −16% (−4.7k); ZEC 10/2 (−220k); ETH 10/29 (−98k); NVDA 11/16 (−45k); ZEC short 11/22 (−17k). **Consistent example:** NEIRO 8/21, posted 'I only opened 0.25x and you all rushed in' then named it the leader (+4.9k).
+
+**Verdict:** he does combine technicals, events/macro, positioning and sentiment. His posts are mostly in-position commentary with a small short-lived tailwind. There is no evidence of a systematic 'post, pump, dump on followers' pattern. The practical edge is the copy structure itself: 1,000 copiers filling with him gives his orders a first-mover advantage in thin books such as tokenised US stocks off-hours, which he openly acknowledges and complains about. Overall confidence: medium. All of this is statistical inference from public data, not an accusation.
+
+
+## 9. Relevant quotes from his X account (@thankUcrypto, Chinese originals)
 
 - 2026-11-29：“我不信任单纯的 k 线，但是我也会通过 k 线判断市场结构和模糊的市场情绪一提升我的成功概率。” [link](https://x.com/thankUcrypto/status/2126922003873693914)
 - 2026-11-17：“我平均一个单子23H持仓……我只是在追寻某一段时间的某种特定规律，可能是观察不同标的共性，可能是某个事件，可能是某个特定结构。”
@@ -222,4 +247,4 @@ Reading: in the 5 minutes to 1 hour before entry, price had already moved his wa
 - 2026-11-29：“以目前的走法来看，4 小时级别有机会情绪反转向上。” [link](https://x.com/thankUcrypto/status/2127125184394252534)
 
 ---
-*Limitations: only 107 positions after Jul 31, so the sample is small. The entry reference price is approximated by the open of the 1-minute candle containing the first fill. Post-entry 1m/5m performance may be amplified by his own and his copiers' market impact. X posts are a sample. Every conclusion is inference, for research only, not investment advice.*
+*Limitations: only 107 positions after Jul 31, so the sample is small. The entry reference price is approximated by the open of the 1-minute candle containing the first fill. Post-entry 1m/5m performance may be amplified by his own and his copiers' market impact. X post labels are hand-made and partly subjective. Every conclusion is inference, for research only, not investment advice.*
