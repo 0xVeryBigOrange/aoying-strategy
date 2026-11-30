@@ -130,3 +130,6 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--card2)}
 .kvs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.kvs div{display:flex;flex-direction:column;font-size:13px}.kvs b{font-size:16px}
 @media (max-width:900px){.hupd{display:none}}
 @media (max-width:640px){.dualw{grid-template-columns:1fr}.dwv{font-size:19px}.covc{display:block}.covt-d{display:none}.mrow{grid-template-columns:96px 1fr 58px}.kvs{grid-template-columns:repeat(2,1fr)}}
+.gtop{align-items:start}.bwd{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin-top:6px}.bwr{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;border-bottom:1px solid var(--line)}
+@media (max-width:640px){.bwd{grid-template-columns:1fr}}
+@media (max-width:640px){.cmp th:nth-child(2),.cmp td:nth-child(2){display:none}.cmp td,.cmp th{padding-left:8px;padding-right:8px}}

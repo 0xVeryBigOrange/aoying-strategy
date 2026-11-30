@@ -90,15 +90,21 @@ rw=dict(n=len(P),win_rate=round(len(wins)/len(pn),3) if pn else None,profit_fact
 rets=[];pv=0.0
 for x in roi:
     v=float(x['value']); rets.append((1+v/100)/(1+pv/100)-1); pv=v
-def ratio(rs):
-    if len(rs)<10: return {}
+def ratio(prs):
+    if len(prs)<10: return {}
+    rs=[r for d,r in prs]
     mu=st.mean(rs); sd=st.pstdev(rs); dn=math.sqrt(sum(min(0,r)**2 for r in rs)/len(rs))
-    eq=1;pk=1;m=0
-    for r in rs: eq*=1+r; pk=max(pk,eq); m=min(m,eq/pk-1)
+    eq=1;pk=1;m=0;pkd=prs[0][0];ddp=ddt=None
+    for d,r in prs:
+        eq*=1+r
+        if eq>pk: pk=eq;pkd=d
+        if eq/pk-1<m: m=eq/pk-1;ddp=pkd;ddt=d
+    bi=max(range(len(rs)),key=lambda i:rs[i]); wi=min(range(len(rs)),key=lambda i:rs[i])
     return dict(n_days=len(rs),sharpe_ann=round(mu/sd*math.sqrt(365),2) if sd else None,sortino_ann=round(mu/dn*math.sqrt(365),2) if dn else None,
-                vol_ann=round(sd*math.sqrt(365),3),best_day=round(max(rs),4),worst_day=round(min(rs),4),max_dd_twr=round(m,4),pos_share=round(sum(r>0 for r in rs)/len(rs),3))
+                vol_ann=round(sd*math.sqrt(365),3),best_day=round(rs[bi],4),best_day_d=prs[bi][0],worst_day=round(rs[wi],4),worst_day_d=prs[wi][0],
+                max_dd_twr=round(m,4),dd_peak=ddp,dd_trough=ddt,pos_share=round(sum(r>0 for r in rs)/len(rs),3))
 rd=[(day(x['dateTime']),r) for x,r in zip(roi,rets)]
-R['risk']=dict(window=rw,full_twr=ratio([r for d,r in rd]),pre_twr=ratio([r for d,r in rd if w0d and d<w0d]),post_twr=ratio([r for d,r in rd if w0d and d>=w0d]),
+R['risk']=dict(window=rw,full_twr=ratio(rd),pre_twr=ratio([x for x in rd if w0d and x[0]<w0d]),post_twr=ratio([x for x in rd if w0d and x[0]>=w0d]),
   binance_sharpe=DET.get('sharpRatio'),binance_mdd_180d=(perf.get('perf_180D') or {}).get('mdd'),
   note='Window metrics use closed positions (U). Full-period Sharpe/Sortino/drawdown use day-over-day changes of Binance\'s cumulative ROI (time-weighted), annualised with 365 days, risk-free 0. Estimates only.')
 # ---------------- 4. inferred open positions
@@ -164,6 +170,19 @@ if cov:
       est_fee_share_of_net=round(est_turn*rate/abs(closed_sum),3) if closed_sum else None,
       note='Exact for positions inside the fill window (fills keep only the latest 6,000 rows per fetch, accumulated nightly). funding_other = net position PnL − realised − fees, i.e. funding plus rounding. The all-period figure is an estimate: 2 × max notional × observed fee rate.')
 else: R['fees']=None
+# per-period stats in USDT (not distorted by the small starting capital)
+def ustats(rows,base):
+    if not rows: return {}
+    pk=base;pkd=None;m=0;ddp=ddt=None
+    for x in rows:
+        if x['cum']>pk: pk=x['cum'];pkd=x['d']
+        if x['cum']-pk<m: m=x['cum']-pk;ddp=pkd;ddt=x['d']
+    b=max(rows,key=lambda x:x['delta']); w=min(rows,key=lambda x:x['delta'])
+    return dict(max_dd_u=round(m),dd_peak=ddp,dd_trough=ddt,best_u=round(b['delta']),best_d=b['d'],worst_u=round(w['delta']),worst_d=w['d'])
+_F=R['full']; _dl=_F['daily']; _ws=_F['window_start']
+_pre=[x for x in _dl if x['d']<_ws]; _post=[x for x in _dl if x['d']>=_ws]
+_F['period_u']=dict(full=ustats(_dl,0),pre=ustats(_pre,0),post=ustats(_post,_pre[-1]['cum'] if _pre else 0))
+_sd=_F['start']; _F['start_capital']=[dict(sgt=t['sgt'],amount=t['amount'],type=t['type']) for t in _F.get('transfers',[]) if t['sgt'][:10]==_sd and 'WITHDRAW' not in t['type']]
 json.dump(R,open(f'{SD}/extras.json','w'),ensure_ascii=False)
 s=R['full']; print('extras: full total',s['total'],'pre',s['pre_window_pnl'],'top share full',(s['top_trade'] or {}).get('share_full'),'| risk',R['risk']['window']['max_dd_u'],R['risk']['full_twr'].get('sharpe_ann'),
       '| open_guess',len(og_rows),'| copiers',R['copiers']['n_snapshots'],'| fees',R['fees'] and R['fees']['fee_bps'],'| upcoming',len(R['macro']['upcoming']))
