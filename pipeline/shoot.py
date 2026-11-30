@@ -1,6 +1,6 @@
 import sys, asyncio
 from playwright.async_api import async_playwright
-BASE=sys.argv[1]; TAG=sys.argv[2] if len(sys.argv)>2 else 'local'
+import re; BASE=re.sub(r'[?&]lang=[a-z]+','',sys.argv[1]); TAG=sys.argv[2] if len(sys.argv)>2 else 'local'
 async def run():
     async with async_playwright() as p:
         b=await p.chromium.launch()
