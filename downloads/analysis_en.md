@@ -176,7 +176,7 @@ Entries look most unusual on 1m and 5m, and closer to random the higher the time
 | 24h | 0.787 | 56.1% | -0.029 | 0.79 | 60.7% | -0.005 |
 | 72h | 0.554 | 52.3% | -0.096 | 0.397 | 52.8% | -0.18 |
 
-Reading: in the 5 minutes to 1 hour before entry, price had already moved his way (72% of entries, median about +0.55% over 1h). **He waits for the move to start and then chases it**; he does not pre-position. He says so himself: "chased only after a 2%+ bounce", "chased a bit at the launch". In the 5 minutes after entry, 78% of trades kept moving his way. Part of that is likely market impact from his own orders and from copy capital (1,000 copiers, about 7.6M USDT, plus many third-party signal mirrors). He admits "my opens and closes only move the minute-level chart", so this number is not all skill.
+Reading: in the 5 minutes to 1 hour before entry, price had already moved his way (72% of entries, median about +0.55% over 1h). **He waits for the move to start and then chases it**; he does not pre-position. He says so himself: "chased only after a 2%+ bounce", "chased a bit at the launch". In the 5 minutes after entry, 78% of trades kept moving his way. Part of that is likely market impact from his own orders and from copy capital (1,000 copiers, about 7.6M USDT, plus many third-party signal mirrors). As he notes himself, "my opens and closes only move the minute-level chart", so this number is not all skill.
 
 ### Composite hypothesis tests
 
@@ -214,7 +214,7 @@ Reading: in the 5 minutes to 1 hour before entry, price had already moved his wa
 
 **Data:** every original post since Jul 28 plus trade-keyword replies (628 posts), 241 hand-labelled as position disclosure / directional call / macro / follower-impact. 126 directional posts that name a symbol he traded give 165 post × symbol pairs, each aligned with his position at that moment.
 
-**1. His posts mostly share the thinking behind positions he already holds; they are commentary, not trade signals (high confidence).** 60 of 165 pairs were shared while he held a same-direction position, usually once the idea had started to play out (median ≈ 4.0h after entry). His 96 views shared without a position were followed by no measurable price change, so the posts themselves don't move the market.
+**1. His posts mostly share the thinking behind positions he already holds; they are commentary, not trade signals (high confidence).** 60 of 165 pairs were shared while he held a same-direction position, usually once the idea had started to play out (median ≈ 4.0h after entry). His 96 views shared without a position were followed by no measurable price change.
 
 **2. Positions he shares are usually held much longer (medium).** Median post→close 1212 min; only 15.0% close within 2h; 81.0% of the hold is still ahead at post time; first reduce after a post at a median 329 min (n=12). He mostly shares positions he intends to hold.
 
@@ -224,13 +224,13 @@ Reading: in the 5 minutes to 1 hour before entry, price had already moved his wa
 
 **5. He enters with momentum and exits with discipline on pullbacks (medium-high).** In the 5 min before opens, price already moved his way +0.40% vs +0.00% (z 10.89); before closes, price moved in the closing direction (against his position) +0.44% vs +0.00% (z 14.76). Positions with an in-hold post: last hour before exit median -0.85%, next hour after close +0.35% still his way, reversal only 23.1% (vs 41.2% without a post).
 
-**6. The trades he chooses to share tend to be the big swings he holds with conviction (high).** 39 positions with an in-hold post: win 79.5%, 1,433,402 USDT, median hold 25.1h. 68 without: win 57.4%, -41,235 USDT. He tends to share once an idea is confirmed and he plans to hold; that reflects his skill at catching and holding big swings, not profit created by the posts.
+**6. The trades he chooses to share tend to be the big swings he holds with conviction (high).** 39 positions with an in-hold post: win 79.5%, 1,433,402 USDT, median hold 25.1h. 68 without: win 57.4%, -41,235 USDT. He tends to share once an idea is confirmed and he plans to hold; that reflects his skill at catching and holding big swings.
 
 **7. Macro events: he trades them, but they are not his edge (low, small samples).** 27 trades opened within 24h of an event: win 59.3%, -142,359 USDT; the other 80: win 67.5%, 1,534,526 USDT. CPI 8 trades, win 87.5% (258,774); NFP 12, win 41.7% (-278,504); FOMC 3 (-132,689). 46 macro posts.
 
 **8. Copier scale:** 1000/1000 copiers (full), 2045 ever, 99537 mock copiers, copy AUM ≈ 7,571,241 USDT = 13.6× his 556,047 margin. Binance's AUM chart endpoint actually returns PnL, so 'do posts bring in copier money?' cannot be tested yet; the nightly job now logs a daily snapshot.
 
-**He is just as open about trades that stopped out:** ZAMA 'I'll light the fuse' 8/22 then −16% (−4.7k); ZEC 10/2 (−220k); ETH 10/29 (−98k); NVDA 11/16 (−45k); ZEC short 11/22 (−17k). This also shows posts alone don't move prices. On NEIRO (8/21) he noted 'I only opened 0.25x and you all rushed in', and adjusted how he shares positions afterwards.
+**He is just as open about trades that stopped out:** ZAMA 'I'll light the fuse' 8/22 then −16% (−4.7k); ZEC 10/2 (−220k); ETH 10/29 (−98k); NVDA 11/16 (−45k); ZEC short 11/22 (−17k). On NEIRO (8/21) he noted 'I only opened 0.25x and you all rushed in', and adjusted how he shares positions afterwards.
 
 **Verdict:** he combines technicals, events/macro, positioning and sentiment. His posts mainly share the thinking behind positions he already holds, have only a brief effect on price, and are not trade signals. His real edge is sizing up, pressing winners and holding on when a big move comes. The short-lived impact of 1,000 copiers filling alongside him is a natural footprint of large-scale copy trading, which he has discussed openly. Everything here is statistical observation from public data, for research and discussion only.
 
