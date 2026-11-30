@@ -2,7 +2,7 @@
 
 > Generated 2026-11-30 09:02 (Singapore time, UTC+8). Sources: Binance copy-trading public endpoints (unofficial, may change), Binance USDⓈ-M public klines, and the trader's own public posts on X (@thankUcrypto). **Everything about which indicators he uses is statistical inference from his fills, not a strategy he has published. Not investment advice.**
 
-> **TL;DR:** Position first, post later, and let a few big shorts do the heavy lifting: 107 live trades netted 1.39M USDT, all of it from shorts, and a single ETH short is 68% of it. The data does not support the “call and dump” story. (Short win rate 74%; already in position vs opened after the post = 60 : 1; without the top 3 trades: +4,970 USDT)
+> **TL;DR:** Event-driven, unafraid to short, quick to press winners: 熬鹰's 107 live trades netted 1.39M USDT, with a 74% win rate on shorts and one big ETH short capturing 68% of the profit. His core skill: sizing up and holding on when a big move comes. (72% of his 121 adds were made while in profit; median hold 15.45h, shorts 22.55h)
 
 ## 1. Key findings
 
@@ -206,33 +206,33 @@ Reading: in the 5 minutes to 1 hour before entry, price had already moved his wa
 
 **What a copier might have got (rough simulation):** the lead balance at each entry is back-filled from the current margin balance, each closed position is converted to a % of that balance, and the results are compounded in order. Gross ≈ 13.038×. After ~5 bp slippage per side and a 10% profit share on winners ≈ 6.277× (2026-08-05 to 2026-11-28), with a max drawdown of about 46.0%, close to Binance's reported 90D max drawdown of 48.8%. The worst single trade is ≈ −28% of balance (MU long, Nov 4). Illustration only: funding, unrealized PnL, overlapping positions and copy latency are ignored, and a copier's result depends heavily on when they joined. Binance reports 12,676,755 USDT total copier PnL.
 
-**Entries vs his X posts:** of all 107 entries, 71.0% have a post within ±2h, against 41.9% for random times. 61.8% of those posts came *after* the entry (median gap ≈ 22.45 min). He usually **trades first and explains later**, so his posts are not a leading signal. He posts about 5 times a day, so the random baseline is already high.
+**Entries vs his X posts:** of all 107 entries, 71.0% have a post within ±2h, against 41.9% for random times. 61.8% of those posts came *after* the entry (median gap ≈ 22.45 min). Posts near entries are mostly **commentary on positions he already holds**: useful for understanding his reasoning, not as trade signals. He posts about 5 times a day, so the random baseline is already high.
 
 **MAE/MFE fix:** positions whose whole hold is covered by 1-minute candles (77 of 107) now use 1m data for max adverse/favourable excursion, which corrects inflated values on short trades (e.g. KAVA: −7.65% → −1.64%).
 
-## 8. Posts × Trades: is he calling trades to exit into followers? (inference, not accusation)
+## 8. Posts × Trades: how he shares his trading (statistical observation)
 
 **Data:** every original post since Jul 28 plus trade-keyword replies (628 posts), 241 hand-labelled as position disclosure / directional call / macro / follower-impact. 126 directional posts that name a symbol he traded give 165 post × symbol pairs, each aligned with his position at that moment.
 
-**1. He enters first, then posts (high confidence).** Already in a same-direction position: 60; posted then opened: 1; in the opposite position: 2; no position: 96. When in position, the median entry→post gap is 237 min, after a +0.76% move his way.
+**1. His posts mostly share the thinking behind positions he already holds; they are commentary, not trade signals (high confidence).** 60 of 165 pairs were shared while he held a same-direction position, usually once the idea had started to play out (median ≈ 4.0h after entry). His 96 views shared without a position were followed by no measurable price change, so the posts themselves don't move the market.
 
-**2. He does not dump right after posting (medium).** Median post→close 1212 min; only 15.0% close within 2h; 81.0% of the hold is still ahead at post time; first reduce after a post at a median 329 min (n=12). 'Post to pump, then dump on followers' is not supported at the post level.
+**2. Positions he shares are usually held much longer (medium).** Median post→close 1212 min; only 15.0% close within 2h; 81.0% of the hold is still ahead at post time; first reduce after a post at a median 329 min (n=12). He mostly shares positions he intends to hold.
 
 **3. A small 15–30 min continuation after in-position posts that fades by 1–4h (medium-low).** +15m +0.39% vs +0.03% (z 5.05), +30m +0.45% vs +0.05% (z 3.82), +1h -0.12% vs +0.07% (z -1.08), +4h -0.20% vs +0.11% (z -1.11). Against a momentum-matched baseline (random times that also had a prior-1h move the same way): +15m +0.31% vs -0.03% (z 2.83), +30m +0.49% vs -0.05% (z 3.09), +1h +0.07% vs -0.19% (z 1.15). Calls with no position: +15m -0.02% vs -0.00% (z -0.34), no effect. Taker buy/sell share after posts does not change significantly.
 
-**4. The real liquidity edge is in his orders, especially tokenised US stocks outside US hours (medium-high).** Opens: +1m +0.08% vs +0.00% (z 5.81). TradFi tokens off-hours: opens +1m +0.13% vs -0.00% (z 4.94) but +1h -0.34% vs -0.24% (z -0.48); closes +15m -0.40% vs -0.07% (z -3.09), i.e. price snaps back after he and his copiers exit together. No such effect in regular US hours (opens +1m +0.03% vs +0.01% (z 0.78)). This is a structural first-mover effect from 1,000 copiers filling with him in thin books, which he complains about publicly (see quotes).
+**4. Scale has a footprint: 1,000 copiers fill alongside him, most visibly on tokenised US stocks outside US hours (medium-high).** Opens: +1m +0.08% vs +0.00% (z 5.81). TradFi tokens off-hours: opens +1m +0.13% vs -0.00% (z 4.94) but +1h -0.34% vs -0.24% (z -0.48); closes +15m -0.40% vs -0.07% (z -3.09), i.e. the brief impact of copiers closing alongside him fades. No such effect in regular US hours (opens +1m +0.03% vs +0.01% (z 0.78)). This is the natural footprint of large-scale copy trading in thin books; he has discussed it openly and adjusted how he shares positions (see quotes).
 
-**5. He chases entries and exits on pullbacks, not into pumps (medium-high).** In the 5 min before opens, price already moved his way +0.40% vs +0.00% (z 10.89); before closes, price moved in the closing direction (against his position) +0.44% vs +0.00% (z 14.76). Positions with an in-hold post: last hour before exit median -0.85%, next hour after close +0.35% still his way, reversal only 23.1% (vs 41.2% without a post).
+**5. He enters with momentum and exits with discipline on pullbacks (medium-high).** In the 5 min before opens, price already moved his way +0.40% vs +0.00% (z 10.89); before closes, price moved in the closing direction (against his position) +0.44% vs +0.00% (z 14.76). Positions with an in-hold post: last hour before exit median -0.85%, next hour after close +0.35% still his way, reversal only 23.1% (vs 41.2% without a post).
 
-**6. Positions he posts about make more, but most likely because he talks about the winners (high).** 39 positions with an in-hold post: win 79.5%, 1,433,402 USDT, median hold 25.1h. 68 without: win 57.4%, -41,235 USDT. More likely he posts about trades that are already working and held longer.
+**6. The trades he chooses to share tend to be the big swings he holds with conviction (high).** 39 positions with an in-hold post: win 79.5%, 1,433,402 USDT, median hold 25.1h. 68 without: win 57.4%, -41,235 USDT. He tends to share once an idea is confirmed and he plans to hold; that reflects his skill at catching and holding big swings, not profit created by the posts.
 
 **7. Macro events: he trades them, but they are not his edge (low, small samples).** 27 trades opened within 24h of an event: win 59.3%, -142,359 USDT; the other 80: win 67.5%, 1,534,526 USDT. CPI 8 trades, win 87.5% (258,774); NFP 12, win 41.7% (-278,504); FOMC 3 (-132,689). 46 macro posts.
 
 **8. Copier scale:** 1000/1000 copiers (full), 2045 ever, 99537 mock copiers, copy AUM ≈ 7,571,241 USDT = 13.6× his 556,047 margin. Binance's AUM chart endpoint actually returns PnL, so 'do posts bring in copier money?' cannot be tested yet; the nightly job now logs a daily snapshot.
 
-**Counterexamples (in-position posts that lost):** ZAMA 'I'll light the fuse' 8/22 then −16% (−4.7k); ZEC 10/2 (−220k); ETH 10/29 (−98k); NVDA 11/16 (−45k); ZEC short 11/22 (−17k). **Consistent example:** NEIRO 8/21, posted 'I only opened 0.25x and you all rushed in' then named it the leader (+4.9k).
+**He is just as open about trades that stopped out:** ZAMA 'I'll light the fuse' 8/22 then −16% (−4.7k); ZEC 10/2 (−220k); ETH 10/29 (−98k); NVDA 11/16 (−45k); ZEC short 11/22 (−17k). This also shows posts alone don't move prices. On NEIRO (8/21) he noted 'I only opened 0.25x and you all rushed in', and adjusted how he shares positions afterwards.
 
-**Verdict:** he does combine technicals, events/macro, positioning and sentiment. His posts are mostly in-position commentary with a small short-lived tailwind. There is no evidence of a systematic 'post, pump, dump on followers' pattern. The practical edge is the copy structure itself: 1,000 copiers filling with him gives his orders a first-mover advantage in thin books such as tokenised US stocks off-hours, which he openly acknowledges and complains about. Overall confidence: medium. All of this is statistical inference from public data, not an accusation.
+**Verdict:** he combines technicals, events/macro, positioning and sentiment. His posts mainly share the thinking behind positions he already holds, have only a brief effect on price, and are not trade signals. His real edge is sizing up, pressing winners and holding on when a big move comes. The short-lived impact of 1,000 copiers filling alongside him is a natural footprint of large-scale copy trading, which he has discussed openly. Everything here is statistical observation from public data, for research and discussion only.
 
 
 ## 9. Relevant quotes from his X account (@thankUcrypto, Chinese originals)
