@@ -21,8 +21,11 @@ NWARN=$(grep -c '^WARN' collect.err 2>/dev/null || true)
 python3 klines.py    || { echo "FAIL: klines"; exit 1; }
 python3 analyze.py > analyze.log 2>&1 || { echo "FAIL: analyze (see analyze.log)"; tail -20 analyze.log; exit 1; }
 python3 xanalyze.py > xanalyze.log 2>&1 || { echo "FAIL: xanalyze (see xanalyze.log)"; tail -20 xanalyze.log; exit 1; }
+python3 extras.py    || { echo "FAIL: extras"; exit 1; }
 python3 report.py    || { echo "FAIL: report"; exit 1; }
 python3 build_site.py || { echo "FAIL: build_site"; exit 1; }
+python3 og.py        || echo "WARN: og image not refreshed"
+python3 stamp.py     || echo "WARN: asset version stamp failed"
 python3 - <<'PY'
 import json,datetime
 s=json.load(open('/workspace/aoying/scripts/last_collect.json'))
@@ -43,5 +46,6 @@ if git diff --cached --quiet; then echo "site: no changes"; else
   git push -q origin HEAD:main || { echo "FAIL: git push"; exit 1; }
   echo "site: pushed $(git rev-parse --short HEAD) → https://0xverybigorange.github.io/aoying-strategy/"
 fi
+python3 /workspace/aoying/scripts/monitor.py --wait 600 || echo "FAIL: live site check" 
 [ "${NWARN:-0}" != 0 ] && echo "WARN: collect reported ${NWARN} endpoint warning(s), see above"
 echo "=== done $(date '+%T') ==="

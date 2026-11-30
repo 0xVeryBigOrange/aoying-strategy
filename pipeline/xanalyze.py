@@ -211,11 +211,9 @@ def exs(rows):
                 median_move_1h_after_close_in_pos_dir=med([-x['post1h_closing_dir'] for x in r]),share_reversal_after_close=round(sum(x['post1h_closing_dir']>0 for x in r)/max(1,len(r)),3))
 R['exit_context']=dict(with_inhold_post=exs([x for x in ex if x['had_post']]),without=exs([x for x in ex if not x['had_post']]))
 # ============ 5. macro events
-EV=[('FOMC','2026-07-29T18:00'),('FOMC','2026-09-16T18:00'),('FOMC','2026-10-28T18:00'),
-    ('CPI','2026-08-12T12:30'),('CPI','2026-09-11T12:30'),('CPI','2026-10-14T12:30'),('CPI','2026-11-10T13:30'),
-    ('NFP','2026-08-07T12:30'),('NFP','2026-09-04T12:30'),('NFP','2026-10-02T12:30'),('NFP','2026-11-06T13:30'),
-    ('PPI','2026-08-13T12:30'),('PPI','2026-09-10T12:30'),('PPI','2026-10-15T12:30'),
-    ('NVDA earnings','2026-08-26T20:20'),('NVDA earnings','2026-11-17T21:20'),('MU earnings','2026-09-30T20:05')]
+_CAL=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'macro_calendar.json')))
+_now=D.datetime.now(D.timezone.utc).strftime('%Y-%m-%dT%H:%M')
+EV=[(e['name'],e['utc']) for e in _CAL['events'] if e['utc']<=_now]
 EVT=[(n,int(D.datetime.fromisoformat(s).replace(tzinfo=D.timezone.utc).timestamp()*1000)) for n,s in EV]
 def near(x,w=24*3600000):
     hits=[]

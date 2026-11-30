@@ -2,7 +2,7 @@
 
 > Generated 2026-11-30 16:33 (Singapore time, UTC+8). Sources: Binance copy-trading public endpoints (unofficial, may change), Binance USDⓈ-M public klines, and the trader's own public posts on X (@thankUcrypto). **Everything about which indicators he uses is statistical inference from his fills, not a strategy he has published. Not investment advice.**
 
-> **TL;DR:** Event-driven, unafraid to short, quick to press winners: 熬鹰's 108 live trades (Jul 31–Nov 30) netted 1.44M USDT, with a 74% win rate on shorts and one big ETH short capturing 66% of the profit. His core skill: sizing up and holding on when a big move comes. (73% of his 128 adds were made while in profit; median hold 15.62h, shorts 22.55h)
+> **TL;DR:** Event-driven, unafraid to short, quick to press winners: 熬鹰's 108 live trades (Jul 31–Nov 30) netted 1.44M USDT, with a 74% win rate on shorts and one big ETH short capturing 66% of the profit (about 33% of the ~2.89M full-period total since Jun 3). His core skill: sizing up and holding on when a big move comes. (73% of his 128 adds were made while in profit; median hold 15.62h, shorts 22.55h)
 
 ## 1. Key findings
 
@@ -226,7 +226,7 @@ Reading: in the 5 minutes to 1 hour before entry, price had already moved his wa
 
 **6. The trades he chooses to share tend to be the big swings he holds with conviction (high).** 40 positions with an in-hold post: win 80.0%, 1,477,007 USDT, median hold 27.6h. 68 without: win 57.4%, -41,235 USDT. He tends to share once an idea is confirmed and he plans to hold; that reflects his skill at catching and holding big swings.
 
-**7. Macro events: he trades them, but they are not his edge (low, small samples).** 27 trades opened within 24h of an event: win 59.3%, -142,359 USDT; the other 81: win 67.9%, 1,578,132 USDT. CPI 8 trades, win 87.5% (258,774); NFP 12, win 41.7% (-278,504); FOMC 3 (-132,689). 57 macro posts.
+**7. Macro events: he trades them, but they are not his edge (low, small samples).** 31 trades opened within 24h of an event: win 61.3%, -143,497 USDT; the other 77: win 67.5%, 1,579,269 USDT. CPI 8 trades, win 87.5% (258,774); NFP 12, win 41.7% (-278,504); FOMC 3 (-132,689). 57 macro posts.
 
 **8. Copier scale:** 1000/1000 copiers (full), 2046 ever, 100419 mock copiers, copy AUM ≈ 7,194,576 USDT = 13.9× his 518,536 margin. Binance's AUM chart endpoint actually returns PnL, so 'do posts bring in copier money?' cannot be tested yet; the nightly job now logs a daily snapshot.
 
@@ -235,7 +235,17 @@ Reading: in the 5 minutes to 1 hour before entry, price had already moved his wa
 **Verdict:** he combines technicals, events/macro, positioning and sentiment. His posts mainly share the thinking behind positions he already holds, have only a brief effect on price, and are not trade signals. His real edge is sizing up, pressing winners and holding on when a big move comes. The short-lived impact of 1,000 copiers filling alongside him is a natural footprint of large-scale copy trading, which he has discussed openly. Everything here is statistical observation from public data, for research and discussion only.
 
 
-## 9. Relevant quotes from his X account (@thankUcrypto, Chinese originals)
+## 9. Full period, risk and costs
+
+- **Full period (Binance daily, 2026-06-03 → 2026-11-30):** 2,893,279 U in total; 1,439,767 U (50%) came before 2026-07-31, a period with no per-trade detail. The ETH short is 33% of the full period and 66% of the per-trade window; without it the full period is still 1,951,300 U.
+- **By month:** Jun +221k / Jul +1,251k / Aug +249k / Sep +239k / Oct +257k / Nov +675k. Full-period max drawdown -630,450 U (2026-10-30 → 2026-11-04).
+- **Risk (per trade):** max drawdown -595,379 U; longest losing streak 6, winning streak 12; payoff 1.017, profit factor 1.952; median hold winners 18.1h / losers 10.5h; after losses over 50k U the next trade's notional is a median 42% of the losing one (7 cases). Annualised Sharpe estimated from Binance's daily ROI: full period 3.76, pre-Jul 31 6.24, post 2.15 (Binance shows 2.65).
+- **By asset class:** Crypto 65 trades, win 63%, +1,419,999 U; US stock perps 38 trades, win 71%, +6,267 U; Commodities 5 trades, win 60%, +9,506 U.
+- **Costs:** for the 8 positions covered by fills, gross 168,262 U, fees -3,231 U, funding etc. -1,330 U, effective fee rate 2.01 bp; estimated fees across all positions ≈ 63,735 U (≈4.4% of net).
+- **Open positions (inferred):** SKHYNIXUSDT short ≈ 1.09M U, avg ≈ 901.51, since 2026-11-30 11:27. Inferred from orders, not official.
+- **Copier data:** 1 day(s) of snapshots so far; changes will be analysed after 14 days.
+
+## 10. Relevant quotes from his X account (@thankUcrypto, Chinese originals)
 
 - 2026-11-29：“我不信任单纯的 k 线，但是我也会通过 k 线判断市场结构和模糊的市场情绪一提升我的成功概率。” [link](https://x.com/thankUcrypto/status/2126922003873693914)
 - 2026-11-17：“我平均一个单子23H持仓……我只是在追寻某一段时间的某种特定规律，可能是观察不同标的共性，可能是某个事件，可能是某个特定结构。”
@@ -249,4 +259,4 @@ Reading: in the 5 minutes to 1 hour before entry, price had already moved his wa
 - 2026-11-29：“以目前的走法来看，4 小时级别有机会情绪反转向上。” [link](https://x.com/thankUcrypto/status/2127125184394252534)
 
 ---
-*Limitations: only 107 positions after Jul 31, so the sample is small. The entry reference price is approximated by the open of the 1-minute candle containing the first fill. Post-entry 1m/5m performance may be amplified by his own and his copiers' market impact. X post labels are hand-made and partly subjective. Every conclusion is inference, for research only, not investment advice.*
+*Limitations: only 108 positions after Jul 31 have per-trade detail (earlier months only have Binance's daily curve), so the sample is small. The entry reference price is approximated by the open of the 1-minute candle containing the first fill. Post-entry 1m/5m performance may be amplified by his own and his copiers' market impact. X post labels are hand-made and partly subjective. Every conclusion is inference, for research only, not investment advice.*

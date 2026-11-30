@@ -5,7 +5,7 @@ SD='/workspace/aoying/site-data'; R='/workspace/aoying/site-repo'
 os.makedirs(f'{R}/data/k',exist_ok=True); os.makedirs(f'{R}/downloads',exist_ok=True)
 def mini(src,dst=None):
     o=json.load(open(f'{SD}/{src}')); json.dump(o,open(f'{R}/data/{dst or src}','w'),ensure_ascii=False,separators=(',',':'))
-for f in ['summary','equity_curve','histograms','indicator_stats','hypotheses_stats','trades_table','x_posts','copier_sim','x_timing']:
+for f in ['summary','equity_curve','histograms','indicator_stats','hypotheses_stats','trades_table','x_posts','copier_sim','x_timing','extras']:
     mini(f+'.json')
 # v6: coverage meta for the site (reported fill total from the raw endpoint meta)
 try:

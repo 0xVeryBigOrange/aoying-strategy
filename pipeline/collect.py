@@ -38,6 +38,17 @@ def merge_multiset(old,new,key,tk='time'):
     for k in set(co)|set(cn):
         n=max(co[k],cn[k]); added+=max(0,cn[k]-co[k]); out+= [byk[k]]*n
     out.sort(key=lambda r:r[tk]); return out, added
+def rebase_merge(old,new,dt):
+    """Binance window charts are cumulative from the window start, so a rolled window is rebased.
+    Keep old points before the new window and shift the new series onto the old baseline at the first overlapping day."""
+    if not new: return old
+    od={p['dateTime']:p for p in old}; t0=new[0]['dateTime']; adj=lambda v:v
+    if t0 in od:
+        o=float(od[t0]['value']); n=float(new[0]['value'])
+        if dt=='ROI': adj=lambda v,o=o,n=n:((1+o/100)*(1+float(v)/100)/(1+n/100)-1)*100
+        else: adj=lambda v,o=o,n=n:float(v)+(o-n)
+    out=[p for p in old if p['dateTime']<t0]+[dict(p,value=adj(p['value'])) for p in new]
+    return out
 def bootstrap():
     # first run: seed master from earlier snapshots
     if os.path.exists(f'{M}/position-history.json'): return
@@ -67,15 +78,21 @@ def main():
             c,j=call_retry(U+'chart-data',params={'portfolioId':PID,'timeRange':tr,'dataType':dt}); new=j.get('data') if isinstance(j,dict) else None
             if new:
                 perf[f'chart_{tr}_{dt}']=new
-                if tr=='180D':
-                    allk=f'chart_ALL_{dt}'; d={p['dateTime']:p for p in perf.get(allk,perf.get(f'chart_180D_{dt}',[]))}
-                    for p in new: d[p['dateTime']]=p
-                    perf[allk]=[d[k] for k in sorted(d)]
             time.sleep(0.5)
         for kind,ep in (('perf','performance'),('coin','performance/coin')):
             c,j=call_retry(U+ep,params={'portfolioId':PID,'timeRange':tr})
             if isinstance(j,dict) and j.get('data'): perf[f'{kind}_{tr}']=j['data']
             time.sleep(0.5)
+    # 365D daily series (ROI/PNL; AUM/MDD return PnL) -> archive into chart_ALL so nothing rolls off; plus lifetime coin mix
+    for dt in ['ROI','PNL']:
+        c,j=call_retry(U+'chart-data',params={'portfolioId':PID,'timeRange':'365D','dataType':dt}); new=j.get('data') if isinstance(j,dict) else None
+        if new:
+            new=[p for p in new if float(p['value'])!=0 or p['dateTime']>=1780444800000]
+            perf[f'chart_365D_{dt}']=new; perf[f'chart_ALL_{dt}']=rebase_merge(perf.get(f'chart_ALL_{dt}',[]),new,dt)
+        else: print(f'WARN 365D {dt} chart fetch failed: {str(j)[:200]}',file=sys.stderr)
+        time.sleep(0.5)
+    c,j=call_retry(U+'performance/coin',params={'portfolioId':PID,'timeRange':'ALL'})
+    if isinstance(j,dict) and j.get('data'): perf['coin_ALL']=j['data']
     save('performance_charts',perf); json.dump(perf,open(f'{RAW}/performance_charts.json','w'),ensure_ascii=False)
     for ep,key in KEYS.items():
         rows,meta=paged(ep)
@@ -89,7 +106,12 @@ def main():
     rows,meta=paged('trade-history')
     if meta and 'err' in meta[-1] and len(rows)<6000: print(f"WARN trade-history fetch partial ({len(rows)} rows): {meta[-1]}",file=sys.stderr)
     json.dump({'rows':rows,'meta':meta,'fetched_at':int(time.time()*1000)},open(f'{RAW}/trade-history.json','w'),ensure_ascii=False)
-    merged,added=merge_multiset(load('trade-history',[]),rows,FK); save('trade-history',merged)
+    old_fills=load('trade-history',[]); prev_max=max((r['time'] for r in old_fills),default=0)
+    fetched_min=min((r['time'] for r in rows),default=None)
+    gap=bool(rows and prev_max and len(rows)>=6000 and fetched_min>prev_max)
+    if gap: print(f'WARN fill gap: oldest fetched fill {fetched_min} is newer than newest stored fill {prev_max}; fills in between are lost',file=sys.stderr)
+    summ['fill_gap']=dict(gap=gap,prev_max=prev_max,fetched_min=fetched_min,fetched=len(rows))
+    merged,added=merge_multiset(old_fills,rows,FK); save('trade-history',merged)
     summ['trade-history']={'fetched':len(rows),'new':added,'total':len(merged)}
     json.dump(summ,open('/workspace/aoying/scripts/last_collect.json','w'),ensure_ascii=False,indent=1)
     for k,v in summ.items():

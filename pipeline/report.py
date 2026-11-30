@@ -28,8 +28,13 @@ _sz='空单' if _top['side']=='Short' else '多单'; _se='short' if _top['side']
 _O=S.get('orders') or {}; _ad=_O.get('adds_in_profit_share') or 0; _adn=_O.get('adds_total') or 0
 _md=lambda x:f"{int(x[5:7])}/{int(x[8:10])}"; _w0=_md(min(t['opened_sgt'] for t in _TT)); _w1=_md(max(t['closed_sgt'] for t in _TT))
 _mon=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; _me=lambda x:f"{_mon[int(x.split('/')[0])]} {x.split('/')[1]}"
-HL=dict(zh=f"事件驱动、敢于做空、顺势加仓：熬鹰 {_w0}–{_w1} 共 {len(_TT)} 笔实盘净赚 {_o['pnl']/1e4:.0f} 万 U，空单胜率 {_sh['win_rate']*100:.0f}%，一笔 {_top['asset']} 大{_sz}拿下 {_ts*100:.0f}% 的利润——看准大行情时敢重仓、拿得住，是他最核心的本事。（{_ad*100:.0f}% 的加仓发生在浮盈之后，共 {_adn} 次；中位持仓 {_o['median_hold_h']:.2f} 小时，空单 {_sh['median_hold_h']:.2f} 小时）",
- en=f"Event-driven, unafraid to short, quick to press winners: 熬鹰's {len(_TT)} live trades ({_me(_w0)}–{_me(_w1)}) netted {_o['pnl']/1e6:.2f}M USDT, with a {_sh['win_rate']*100:.0f}% win rate on shorts and one big {_top['asset']} {_se} capturing {_ts*100:.0f}% of the profit. His core skill: sizing up and holding on when a big move comes. ({_ad*100:.0f}% of his {_adn} adds were made while in profit; median hold {_o['median_hold_h']:.2f}h, shorts {_sh['median_hold_h']:.2f}h)")
+try: XE=json.load(open(SD+'/extras.json'))
+except Exception: XE={}
+_F=XE.get('full') or {}
+_fz=(f"（放到 {_md(_F['start'])} 开号以来全周期约 {_F['total']/1e4:.0f} 万 U 里约占 {_F['top_trade']['share_full']*100:.0f}%）" if _F else '')
+_fe=(f" (about {_F['top_trade']['share_full']*100:.0f}% of the ~{_F['total']/1e6:.2f}M full-period total since {_me(_md(_F['start']))})" if _F else '')
+HL=dict(zh=f"事件驱动、敢于做空、顺势加仓：熬鹰 {_w0}–{_w1} 共 {len(_TT)} 笔实盘净赚 {_o['pnl']/1e4:.0f} 万 U，空单胜率 {_sh['win_rate']*100:.0f}%，一笔 {_top['asset']} 大{_sz}拿下 {_ts*100:.0f}% 的利润{_fz}——看准大行情时敢重仓、拿得住，是他最核心的本事。（{_ad*100:.0f}% 的加仓发生在浮盈之后，共 {_adn} 次；中位持仓 {_o['median_hold_h']:.2f} 小时，空单 {_sh['median_hold_h']:.2f} 小时）",
+ en=f"Event-driven, unafraid to short, quick to press winners: 熬鹰's {len(_TT)} live trades ({_me(_w0)}–{_me(_w1)}) netted {_o['pnl']/1e6:.2f}M USDT, with a {_sh['win_rate']*100:.0f}% win rate on shorts and one big {_top['asset']} {_se} capturing {_ts*100:.0f}% of the profit{_fe}. His core skill: sizing up and holding on when a big move comes. ({_ad*100:.0f}% of his {_adn} adds were made while in profit; median hold {_o['median_hold_h']:.2f}h, shorts {_sh['median_hold_h']:.2f}h)")
 json.dump(HL,open(SD+'/headline.json','w'),ensure_ascii=False,indent=1)
 for lang in ('zh','en'):
     Z=lang=='zh'
@@ -204,7 +209,30 @@ for lang in ('zh','en'):
             a(f"**8. Copier scale:** {CP['current']}/{CP['max']} copiers (full), {CP['total_ever']} ever, {CP['mock']} mock copiers, copy AUM ≈ {money(CP['copy_aum'])} USDT = {CP['ratio_copy_to_lead']}× his {money(CP['lead_margin'])} margin. Binance's AUM chart endpoint actually returns PnL, so 'do posts bring in copier money?' cannot be tested yet; the nightly job now logs a daily snapshot.\n")
             a("**He is just as open about trades that stopped out:** ZAMA 'I'll light the fuse' 8/22 then −16% (−4.7k); ZEC 10/2 (−220k); ETH 10/29 (−98k); NVDA 11/16 (−45k); ZEC short 11/22 (−17k). On NEIRO (8/21) he noted 'I only opened 0.25x and you all rushed in', and adjusted how he shares positions afterwards.\n")
             a("**Verdict:** he combines technicals, events/macro, positioning and sentiment. His posts mainly share the thinking behind positions he already holds, have only a brief effect on price, and are not trade signals. His real edge is sizing up, pressing winners and holding on when a big move comes. The short-lived impact of 1,000 copiers filling alongside him is a natural footprint of large-scale copy trading, which he has discussed openly. Everything here is statistical observation from public data, for research and discussion only.\n")
-    a("\n## 九、他本人的相关原话（X @thankUcrypto）\n" if Z else "\n## 9. Relevant quotes from his X account (@thankUcrypto, Chinese originals)\n")
+    if _F:
+        RK=XE['risk']; W=RK['window']; FT=RK['full_twr']; A=XE['assets']['by_class']; FE=XE.get('fees') or {}; OG=XE.get('open_guess',{}).get('rows') or []; CPX=XE.get('copiers',{})
+        mo=' / '.join(f"{m['m'][5:]}月 {m['pnl']/1e4:+.0f}万" if Z else f"{_mon[int(m['m'][5:])]} {m['pnl']/1e3:+,.0f}k" for m in _F['monthly'])
+        CLN={'crypto':('加密货币','Crypto'),'us_stock':('美股/个股合约','US stock perps'),'commodity':('大宗商品','Commodities')}
+        cl='; '.join(f"{CLN.get(k,(k,k))[0 if Z else 1]} {g['n']}{'笔' if Z else ' trades'}, {'胜率' if Z else 'win'} {g['win_rate']*100:.0f}%, {g['pnl']:+,.0f} U" for k,g in A.items() if g)
+        if Z:
+            a("\n## 九、全周期、风险与资金\n")
+            a(f"- **全周期（币安日线，{_F['start']} → {_F['end']}）：** 累计 {_F['total']:,.0f} U；其中 {_F['window_start']} 之前 {_F['pre_window_pnl']:,.0f} U（{_F['pre_share']*100:.0f}%），这段没有逐笔明细。{_top['asset']} 那笔{_sz}占全周期 {_F['top_trade']['share_full']*100:.0f}%，占逐笔窗口 {_F['top_trade']['share_window']*100:.0f}%；去掉它全周期仍有 {_F['pnl_ex_top_full']:,.0f} U。")
+            a(f"- **按月：** {mo}。全周期最大回撤 {_F['max_dd']['u']:,.0f} U（{_F['max_dd']['peak']} → {_F['max_dd']['trough']}）。")
+            a(f"- **风险（逐笔）：** 最大回撤 {W['max_dd_u']:,.0f} U；最长连亏 {W['longest_loss_streak']} 笔、连赢 {W['longest_win_streak']} 笔；盈亏比 {W['payoff']}，盈利因子 {W['profit_factor']}；持仓中位 盈利单 {W['hold_win_med']:.1f}h / 亏损单 {W['hold_loss_med']:.1f}h；亏损超过 5 万 U 后下一笔名义仓位中位为上一笔的 {(W['size_ratio_after_big_loss_med'] or 0)*100:.0f}%（{W['n_big_losses']} 次）。按币安收益率日线估算的年化夏普：全周期 {FT['sharpe_ann']}，7/31 前 {RK['pre_twr']['sharpe_ann']}，7/31 后 {RK['post_twr']['sharpe_ann']}（币安显示 {float(RK['binance_sharpe']):.2f}）。")
+            a(f"- **按资产类别：** {cl}。")
+            if FE: a(f"- **费用：** 成交覆盖的 {FE['n_covered']} 笔仓位，毛利 {FE['gross']:,.0f} U，手续费 {FE['fees']:,.0f} U，资金费等 {FE['funding_other']:,.0f} U，实际费率 {FE['fee_bps']} bp；全部仓位手续费估算约 {FE['est_all_fees']:,.0f} U（约占净利 {FE['est_fee_share_of_net']*100:.1f}%）。")
+            if OG: a("- **当前未平仓（推测）：** " + '；'.join(f"{r['symbol']} {'空' if r['side']=='Short' else '多'} 约 {r['notional_est']/1e4:.0f} 万 U，均价约 {r['avg_entry_est']:.2f}，{r['first_order_sgt']} 起" for r in OG) + "。由订单推算，非官方数据。")
+            a(f"- **跟单数据：** 已记录 {CPX.get('n_days',0)} 天快照，满 {CPX.get('min_days',14)} 天后再分析变化。")
+        else:
+            a("\n## 9. Full period, risk and costs\n")
+            a(f"- **Full period (Binance daily, {_F['start']} → {_F['end']}):** {_F['total']:,.0f} U in total; {_F['pre_window_pnl']:,.0f} U ({_F['pre_share']*100:.0f}%) came before {_F['window_start']}, a period with no per-trade detail. The {_top['asset']} {_se} is {_F['top_trade']['share_full']*100:.0f}% of the full period and {_F['top_trade']['share_window']*100:.0f}% of the per-trade window; without it the full period is still {_F['pnl_ex_top_full']:,.0f} U.")
+            a(f"- **By month:** {mo}. Full-period max drawdown {_F['max_dd']['u']:,.0f} U ({_F['max_dd']['peak']} → {_F['max_dd']['trough']}).")
+            a(f"- **Risk (per trade):** max drawdown {W['max_dd_u']:,.0f} U; longest losing streak {W['longest_loss_streak']}, winning streak {W['longest_win_streak']}; payoff {W['payoff']}, profit factor {W['profit_factor']}; median hold winners {W['hold_win_med']:.1f}h / losers {W['hold_loss_med']:.1f}h; after losses over 50k U the next trade's notional is a median {(W['size_ratio_after_big_loss_med'] or 0)*100:.0f}% of the losing one ({W['n_big_losses']} cases). Annualised Sharpe estimated from Binance's daily ROI: full period {FT['sharpe_ann']}, pre-Jul 31 {RK['pre_twr']['sharpe_ann']}, post {RK['post_twr']['sharpe_ann']} (Binance shows {float(RK['binance_sharpe']):.2f}).")
+            a(f"- **By asset class:** {cl}.")
+            if FE: a(f"- **Costs:** for the {FE['n_covered']} positions covered by fills, gross {FE['gross']:,.0f} U, fees {FE['fees']:,.0f} U, funding etc. {FE['funding_other']:,.0f} U, effective fee rate {FE['fee_bps']} bp; estimated fees across all positions ≈ {FE['est_all_fees']:,.0f} U (≈{FE['est_fee_share_of_net']*100:.1f}% of net).")
+            if OG: a("- **Open positions (inferred):** " + '; '.join(f"{r['symbol']} {r['side'].lower()} ≈ {r['notional_est']/1e6:.2f}M U, avg ≈ {r['avg_entry_est']:.2f}, since {r['first_order_sgt']}" for r in OG) + ". Inferred from orders, not official.")
+            a(f"- **Copier data:** {CPX.get('n_days',0)} day(s) of snapshots so far; changes will be analysed after {CPX.get('min_days',14)} days.")
+    a("\n## 十、他本人的相关原话（X @thankUcrypto）\n" if Z else "\n## 10. Relevant quotes from his X account (@thankUcrypto, Chinese originals)\n")
     quotes=[('2026-11-29','我不信任单纯的 k 线，但是我也会通过 k 线判断市场结构和模糊的市场情绪一提升我的成功概率。','https://x.com/thankUcrypto/status/2126922003873693914'),
      ('2026-11-17','我平均一个单子23H持仓……我只是在追寻某一段时间的某种特定规律，可能是观察不同标的共性，可能是某个事件，可能是某个特定结构。',None),
      ('2026-11-24','交易和短线不短线不重要。你为什么开，什么条件开，为什么平，什么条件平，很重要。……挂了150止盈。','https://x.com/thankUcrypto/status/2125155429512855651'),
@@ -216,7 +244,7 @@ for lang in ('zh','en'):
      ('2026-11-26','从不马丁，那时候是做震荡向下挂单每单都有止损。',None),
      ('2026-11-29','以目前的走法来看，4 小时级别有机会情绪反转向上。','https://x.com/thankUcrypto/status/2127125184394252534')]
     for d,q,u in quotes: a(f"- {d}：“{q}”" + (f" [{('链接' if Z else 'link')}]({u})" if u else ''))
-    a("\n---\n" + ("*方法局限：只有 7/31 之后的 107 笔仓位，样本量有限；入场价用首笔成交所在 1 分钟 K 线的开盘价近似；1m/5m 的入场后表现可能被他自己和跟单资金的冲击放大；X 推文的分类是人工标注，有主观性。所有结论都是推断，仅供研究，不构成投资建议。*" if Z else
-      "*Limitations: only 107 positions after Jul 31, so the sample is small. The entry reference price is approximated by the open of the 1-minute candle containing the first fill. Post-entry 1m/5m performance may be amplified by his own and his copiers' market impact. X post labels are hand-made and partly subjective. Every conclusion is inference, for research only, not investment advice.*"))
+    a("\n---\n" + (f"*方法局限：逐笔分析只有 7/31 之后的 {len(_TT)} 笔仓位（之前只有币安日线），样本量有限；入场价用首笔成交所在 1 分钟 K 线的开盘价近似；1m/5m 的入场后表现可能被他自己和跟单资金的冲击放大；X 推文的分类是人工标注，有主观性。所有结论都是推断，仅供研究，不构成投资建议。*" if Z else
+      f"*Limitations: only {len(_TT)} positions after Jul 31 have per-trade detail (earlier months only have Binance's daily curve), so the sample is small. The entry reference price is approximated by the open of the 1-minute candle containing the first fill. Post-entry 1m/5m performance may be amplified by his own and his copiers' market impact. X post labels are hand-made and partly subjective. Every conclusion is inference, for research only, not investment advice.*"))
     open(f"{SD}/analysis_{lang}.md",'w').write('\n'.join(md)+'\n')
 print('ok')

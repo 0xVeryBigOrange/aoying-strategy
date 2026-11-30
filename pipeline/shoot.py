@@ -15,6 +15,11 @@ async def run():
             ncan=await pg.locator('#eqChart canvas').count()
             sw=await pg.evaluate('document.documentElement.scrollWidth')
             await pg.screenshot(path=f'/workspace/aoying/screens/{TAG}_{name}_{lang}_top.png')
+            for sel,nm in [('#full','full1'),('#fullChart','full2'),('#full .g4','full3'),('#full .guess','full4'),('#full table >> nth=-1','full5')]:
+                await pg.locator(sel).first.scroll_into_view_if_needed(); await pg.evaluate('window.scrollBy(0,-120)'); await pg.wait_for_timeout(300)
+                await pg.screenshot(path=f'/workspace/aoying/screens/{TAG}_{name}_{lang}_{nm}.png')
+            fc=await pg.locator('#fullChart canvas').count()
+            print('fullcanvas',fc)
             await pg.locator('#indicators').scroll_into_view_if_needed(); await pg.wait_for_timeout(300)
             await pg.screenshot(path=f'/workspace/aoying/screens/{TAG}_{name}_{lang}_indicators.png')
             await pg.locator('#postsx').scroll_into_view_if_needed(); await pg.wait_for_selector('#pxChart canvas',timeout=15000)
