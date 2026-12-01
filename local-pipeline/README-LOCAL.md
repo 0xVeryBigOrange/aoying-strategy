@@ -106,11 +106,21 @@ AOYING_PROXY= ./run_local.sh                            # 置空 = 走系统 htt
 cd /mnt/apex20260930/apps/aoying-strategy/local-pipeline/site-build
 python3 -m http.server 8899 --bind 127.0.0.1 &
 /opt/google/chrome/chrome --headless=new --no-sandbox --disable-gpu --no-first-run \
-  --virtual-time-budget=10000 --screenshot=../evidence/site.png --window-size=1440,2400 \
+  --virtual-time-budget=10000 --screenshot=../evidence/site.png --window-size=1440,3200 \
   http://127.0.0.1:8899/
 ```
 
+注意：**端口必须先确认空闲**（本机 8899 已被别的服务占用，会静默返回别人的页面）。
+用下面这条挑一个真空闲端口，并在开跑后核对 `Server: SimpleHTTP` 响应头与文件大小：
+
+```bash
+PORT=$(python3 -c "import socket;s=socket.socket();s.bind(('127.0.0.1',0));print(s.getsockname()[1]);s.close()")
+python3 -m http.server $PORT --bind 127.0.0.1 --directory site-build &
+curl -s -D- -o /dev/null http://127.0.0.1:$PORT/ | head -3   # 期望 Server: SimpleHTTP/0.6
+```
+
 （`--no-first-run` 必加，否则 Chrome 首启模态窗会挡住 DevTools server。）
+校验渲染结果用 `tools/check_render.py`（读 `--dump-dom` 的 DOM，检查无 JSON 加载报错 + KPI 有值）。
 
 ## 4. 种子反推（为什么需要）
 
@@ -163,6 +173,23 @@ CSV 是 `analyze.py` 的**输出扁平表**，不是端点原载荷，所以每�
 8. **`monitor.py` 指向线上 GitHub Pages**：本地副本已改为跳过（生产巡检不在本地管线范围）。
 9. **上游 `xanalyze` 的 `px/*.json` 时间线**：因缺人工标注不会重算，沿用仓库 `data/px/` 的既有版本
    （`build_site.py` 会按当前 `posts_trades.json` 重新写 `site-build/data/px/`）。
+10. **`nightly.sh` 未端到端执行**：仅做了 `bash -n` 语法检查与逐段审阅（它与 `run_local.sh` 共用同一批
+    管线脚本，各步已单独验证）；其 git push / 线上巡检段已摘除。
+
+## 7. 裸 `NaN` 缺陷（已修）
+
+* **症状**：浏览器控制台报 `Failed to execute 'json' on 'Response': Unexpected token 'N'`，
+  页面只剩标题与空壳（DOM 4 KB，可见文本 220 字）。
+* **根因**：Python `json.dump` 默认 `allow_nan=True`，会写出裸 `NaN` —— **这不是合法 JSON**，
+  `JSON.parse` 直接抛错。`analyze.py` 的 `summary['mae_losers_vs_exit']` 取 `mae_pct`，
+  K 线未覆盖的标的该值为 `NaN`（上游 nightly 永远有全量 K 线，故从未触发；小范围冒烟会触发）。
+* **定位**：`grep -oE '\b(NaN|Infinity)\b' site-data/*.json` ⇒ 只有 `summary.json` 命中 24 处；
+  仓库原产物 0 处（上游无此问题）。
+* **修法**：新增 `scripts/localjson.py`（`sanitize()` 把 `NaN/±Infinity → None`，
+  `dump()` 强制 `allow_nan=False`），并把 `analyze.py` / `extras.py` / `report.py` / `build_site.py`
+  的 JSON 写出全部改用它。
+* **修后验证**：152 个产物 JSON 用严格 `parse_constant` 钩子解析 → 非法 0；`tools/check_render.py` 全 PASS；
+  渲染 DOM 4 KB → 361 KB，可见文本 220 → 85,046 字。
 
 ## 7. 与上游的差异清单（只改本地副本）
 
@@ -172,6 +199,8 @@ CSV 是 `analyze.py` 的**输出扁平表**，不是端点原载荷，所以每�
 | `scripts/bapi.py` | 代理改环境变量优先（默认 resin HTTP）；`call_retry` 对 429/403 加大退避 |
 | `scripts/klines.py` | 代理改环境变量优先；并发 4→3；新增标的白名单/数量上限 |
 | `scripts/xanalyze.py` | 缺 `x_manual_labels.json` 时明确跳过（exit 3，不产出） |
+| `scripts/localjson.py` | **新增**：NaN 安全 JSON 写出（`sanitize`/`dump`，见 §7） |
+| `scripts/analyze.py` `extras.py` `report.py` `build_site.py` | JSON 写出改用 `localjson.dump`（消除裸 NaN） |
 | `scripts/nightly.sh` | SSH SOCKS 隧道 → 本地 HTTP 代理；**摘除 git commit/push**；**摘除线上巡检**；解释器改 venv |
 | `run_local.sh` | 新增：分阶段计时、失败即非 0 退出、`SKIP_XAN` / `RUN_SEED` 开关 |
-| `tools/*` | 新增：路径重写器、种子反推器、种子自检 |
+| `tools/*` | 新增：路径重写器、种子反推器、种子自检、渲染检查、与仓库的交叉校验 |
