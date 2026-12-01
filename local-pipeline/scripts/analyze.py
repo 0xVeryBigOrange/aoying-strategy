@@ -1,6 +1,7 @@
 import json, os, math, random, collections
 import numpy as np, pandas as pd
 from datetime import datetime, timezone, timedelta
+import localjson   # LOCAL PORT: NaN-safe JSON writer (bare NaN is invalid JSON -> blank page)
 random.seed(42); np.random.seed(42)
 SD='/mnt/apex20260930/apps/aoying-strategy/local-pipeline/site-data'; KD=SD+'/klines'
 SGT=timezone(timedelta(hours=8))
@@ -353,7 +354,7 @@ tf_fit={iv:dict(mean_abs_z=round(float(np.mean([abs(x['z']) for x in IND if x['t
    n_sig_2=sum(1 for x in IND if x['timeframe']==iv and abs(x['z'])>=2),n_tests=sum(1 for x in IND if x['timeframe']==iv),
    n_entries=sum(1 for p in P if iv in p['ind'])) for iv in TFS}
 # ---------- write ----------
-def W(name,obj): json.dump(obj,open(f'{SD}/{name}','w'),ensure_ascii=False,indent=1,default=lambda o: o.item() if hasattr(o,'item') else str(o))
+def W(name,obj): localjson.dump(obj,f'{SD}/{name}')
 flat=[]
 for p in P:
     q={k:v for k,v in p.items() if k!='ind'}

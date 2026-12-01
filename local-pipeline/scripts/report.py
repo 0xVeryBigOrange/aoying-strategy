@@ -1,5 +1,6 @@
 import os
 import json, pandas as pd
+import localjson   # LOCAL PORT: NaN-safe JSON writer
 SD='/mnt/apex20260930/apps/aoying-strategy/local-pipeline/site-data'
 S=json.load(open(SD+'/summary.json')); XT0=S.get('x_timing') or {}; PT=json.load(open(SD+'/posts_trades.json')) if os.path.exists(SD+'/posts_trades.json') else None; st=S['stats']; I=json.load(open(SD+'/indicator_stats.json')); C=json.load(open(SD+'/hypotheses_stats.json'))
 H=json.load(open(SD+'/histograms.json')); R=S['returns_profile']; O=S['orders']; F=S['fills']; L=S['lead']; BP=S['binance_performance']
@@ -35,7 +36,7 @@ _fz=(f"（放到 {_md(_F['start'])} 开号以来全周期约 {_F['total']/1e4:.0
 _fe=(f" (about {_F['top_trade']['share_full']*100:.0f}% of the ~{_F['total']/1e6:.2f}M full-period total since {_me(_md(_F['start']))})" if _F else '')
 HL=dict(zh=f"事件驱动、敢于做空、顺势加仓：熬鹰 {_w0}–{_w1} 共 {len(_TT)} 笔实盘净赚 {_o['pnl']/1e4:.0f} 万 U，空单胜率 {_sh['win_rate']*100:.0f}%，一笔 {_top['asset']} 大{_sz}拿下 {_ts*100:.0f}% 的利润{_fz}——看准大行情时敢重仓、拿得住，是他最核心的本事。（{_ad*100:.0f}% 的加仓发生在浮盈之后，共 {_adn} 次；中位持仓 {_o['median_hold_h']:.2f} 小时，空单 {_sh['median_hold_h']:.2f} 小时）",
  en=f"Event-driven, unafraid to short, quick to press winners: 熬鹰's {len(_TT)} live trades ({_me(_w0)}–{_me(_w1)}) netted {_o['pnl']/1e6:.2f}M USDT, with a {_sh['win_rate']*100:.0f}% win rate on shorts and one big {_top['asset']} {_se} capturing {_ts*100:.0f}% of the profit{_fe}. His core skill: sizing up and holding on when a big move comes. ({_ad*100:.0f}% of his {_adn} adds were made while in profit; median hold {_o['median_hold_h']:.2f}h, shorts {_sh['median_hold_h']:.2f}h)")
-json.dump(HL,open(SD+'/headline.json','w'),ensure_ascii=False,indent=1)
+localjson.dump(HL,SD+'/headline.json')
 for lang in ('zh','en'):
     Z=lang=='zh'
     md=[]

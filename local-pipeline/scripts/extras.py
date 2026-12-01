@@ -4,6 +4,7 @@
 6 macro calendar (macro_calendar.json)                               7 asset classes + fee/funding decomposition
 8 lifetime coin mix (performance/coin ALL)"""
 import json,os,math,statistics as st,datetime as D,collections
+import localjson   # LOCAL PORT: NaN-safe JSON writer
 SD='/mnt/apex20260930/apps/aoying-strategy/local-pipeline/site-data'; M=f'{SD}/raw/master'; HERE=os.path.dirname(os.path.abspath(__file__))
 SGT=D.timezone(D.timedelta(hours=8)); UTC=D.timezone.utc
 sgt=lambda ms:D.datetime.fromtimestamp(ms/1000,SGT).strftime('%Y-%m-%d %H:%M')
@@ -183,6 +184,6 @@ _F=R['full']; _dl=_F['daily']; _ws=_F['window_start']
 _pre=[x for x in _dl if x['d']<_ws]; _post=[x for x in _dl if x['d']>=_ws]
 _F['period_u']=dict(full=ustats(_dl,0),pre=ustats(_pre,0),post=ustats(_post,_pre[-1]['cum'] if _pre else 0))
 _sd=_F['start']; _F['start_capital']=[dict(sgt=t['sgt'],amount=t['amount'],type=t['type']) for t in _F.get('transfers',[]) if t['sgt'][:10]==_sd and 'WITHDRAW' not in t['type']]
-json.dump(R,open(f'{SD}/extras.json','w'),ensure_ascii=False)
+localjson.dump(R,f'{SD}/extras.json',indent=None)
 s=R['full']; print('extras: full total',s['total'],'pre',s['pre_window_pnl'],'top share full',(s['top_trade'] or {}).get('share_full'),'| risk',R['risk']['window']['max_dd_u'],R['risk']['full_twr'].get('sharpe_ann'),
       '| open_guess',len(og_rows),'| copiers',R['copiers']['n_snapshots'],'| fees',R['fees'] and R['fees']['fee_bps'],'| upcoming',len(R['macro']['upcoming']))
