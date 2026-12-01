@@ -1,0 +1,8 @@
+# 本机本地管线运行产物(不入库): 中间层 site-data / 构建输出 site-build / venv
+local-pipeline/site-data/
+local-pipeline/site-build/
+local-pipeline/.venv/
+local-pipeline/screens/
+local-pipeline/xraw/
+local-pipeline/scripts/
+local-pipeline/*.log
