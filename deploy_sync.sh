@@ -34,18 +34,31 @@ export HTTP_PROXY=http://192.168.0.19:2268
 export GIT_TERMINAL_PROMPT=0
 
 # --- 1. 拉取上游 ---
+# ⚠️ 策略说明(2026-12-01 实测修正):
+#   原用 `git pull --ff-only origin main`, 但本仓**领先** origin/main(本地有品牌改动提交),
+#   上游作者每晚 22:05 提交 nightly ⇒ origin/main 一旦前进即与本地分叉 ⇒
+#   `pull --ff-only` 必然 "fatal: 无法快进，中止"(退出码 128) ⇒ 定时任务永久 failed
+#   ⇒ 生产站永远停在旧版。**实测复现**见交付报告第五节。
+#   改为 fetch + rebase: 把本地提交重放到最新 origin/main 之上(已实测 rebase 成功且保留本地改动)。
+#   冲突时必须 abort —— 保持生产版本不变, 让人工介入, 不让脚本带病发布。
 if [ "$PULL" = "1" ]; then
   cd "$REPO" || die "repo 不存在: $REPO"
   before=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
   log "拉取上游 (before=$before)..."
-  if git pull --ff-only origin main >> /tmp/${LOG_TAG}.log 2>&1; then
-    after=$(git rev-parse --short HEAD)
-    log "上游拉取完成 (after=$after)"
-    if [ "$before" = "$after" ]; then
-      log "上游无新提交, 仍做一次幂等发布(确保产物与仓库一致)"
-    fi
+  if ! git fetch origin main >> /tmp/${LOG_TAG}.log 2>&1; then
+    die "git fetch 失败(详见 /tmp/${LOG_TAG}.log); 保留当前生产版本不变"
+  fi
+  upstream=$(git rev-parse --short origin/main 2>/dev/null || echo unknown)
+  if git merge-base --is-ancestor origin/main HEAD 2>/dev/null; then
+    log "上游无新提交 (origin/main=$upstream), 做幂等发布"
   else
-    die "git pull 失败(详见 /tmp/${LOG_TAG}.log); 保留当前生产版本不变"
+    log "上游已前进到 $upstream, rebase 本地提交到其上..."
+    if git rebase origin/main >> /tmp/${LOG_TAG}.log 2>&1; then
+      log "rebase 成功 (after=$(git rev-parse --short HEAD))"
+    else
+      git rebase --abort >> /tmp/${LOG_TAG}.log 2>&1 || true
+      die "rebase 冲突(已 abort, 工作区已复原); 需人工处理后重跑。详见 /tmp/${LOG_TAG}.log"
+    fi
   fi
 fi
 
