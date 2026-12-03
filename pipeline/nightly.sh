@@ -24,6 +24,7 @@ python3 xanalyze.py > xanalyze.log 2>&1 || { echo "FAIL: xanalyze (see xanalyze.
 python3 extras.py    || { echo "FAIL: extras"; exit 1; }
 python3 report.py    || { echo "FAIL: report"; exit 1; }
 python3 build_site.py || { echo "FAIL: build_site"; exit 1; }
+python3 -m playwright install chromium-headless-shell >/dev/null 2>&1 || true
 python3 og.py        || echo "WARN: og image not refreshed"
 python3 stamp.py     || echo "WARN: asset version stamp failed"
 python3 - <<'PY'
