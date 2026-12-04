@@ -474,6 +474,14 @@ for key,col in (('entry_hour_sgt','entry_hour_sgt'),('entry_hour_utc','entry_hou
         g=dfp[dfp[col]==r['hour']]; r['win_rate']=round((g.pnl_usdt>0).mean(),3) if len(g) else None
 # copier rough simulation: lead balance back-filled from current margin balance
 cur_bal=float(detail['marginBalance']); now_ms=int(datetime.now().timestamp()*1000)
+# marginBalance includes unrealised PnL of open positions; anchor on the highest nightly snapshot taken after the
+# last realised event (closed position or transfer), when only unrealised PnL/funding can have moved it
+try:
+    _dh=json.load(open(SD+'/raw/master/detail_history.json')); _dh=_dh.get('rows',_dh) if isinstance(_dh,dict) else _dh
+    _last_ev=max([p['closed_ms'] for p in P]+[t['time'] for t in trans])
+    _snap=[float(x['marginBalance']) for x in _dh if x.get('marginBalance') not in (None,'') and int(x['t'])>_last_ev]
+    if _snap: cur_bal=max([cur_bal]+_snap)
+except Exception as _e: print('balance anchor fallback:',_e)
 tr_ev=[(t['time'],(t['amount'] if 'DEPOSIT' in str(t.get('transType')) or t.get('transType')=='LEAD_INVEST' else -t['amount'])) for t in trans]
 def bal_at(t):
     b=cur_bal
@@ -488,7 +496,7 @@ for p in sorted(P,key=lambda x:x['closed_ms']):
     eq_g*= (1+r); net=r-cost; net = net*0.9 if net>0 else net; eq_n*=(1+net)
     sim.append(dict(t_ms=p['closed_ms'],symbol=p['asset'],side=p['side'],lead_balance_est=round(b),ret_pct=round(r*100,3),copier_equity_gross=round(eq_g,4),copier_equity_net=round(eq_n,4)))
 mx=0;mdd=0
-for s_ in sim: mx=max(mx,s_['copier_equity_net']); mdd=min(mdd,s_['copier_equity_net']/mx-1)
+for s_ in sim: mx=max(mx,s_['copier_equity_net']); mdd=min(mdd,s_['copier_equity_net']/mx-1) if mx>0 else -1.0
 COPY=dict(method='Lead balance at each entry is back-filled from the current margin balance minus later realized PnL and later net transfers (funding/fees/unrealized ignored). Each closed position is applied as a % of that balance, compounded in close order; net = minus ~5 bp slippage per side and 10% profit share on winning trades. Overlapping positions are treated sequentially. Rough illustration only.',
     n=len(sim),start=ts(sim[0]['t_ms']) if sim else None,end=ts(sim[-1]['t_ms']) if sim else None,
     gross_multiple=round(eq_g,3),net_multiple=round(eq_n,3),net_max_drawdown=round(mdd,4),
