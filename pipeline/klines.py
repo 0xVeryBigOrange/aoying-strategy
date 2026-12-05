@@ -36,7 +36,7 @@ def write(sym,iv,d):
         for k in sorted(d): w.writerow(d[k])
 def job(sym):
     ts=[r['opened'] for r in pos if r['symbol']==sym]+[r['closed'] for r in pos if r['symbol']==sym]+[r['orderTime'] for r in ords if r['symbol']==sym]
-    lo=min(ts); out={}
+    ts=[t for t in ts if t is not None]; lo=min(ts); out={}
     for iv,days in LOOK.items():
         d=read(sym,iv); start=lo-days*864e5
         if d and min(d)<=start+MS[iv]: start=max(d)  # only extend (re-fetch last bar, may have been open)

@@ -57,7 +57,7 @@ from collections import Counter as _C
 cnt=_C(r['sym'] for r in pt['state_rows'])
 PXS=[s for s,n in cnt.most_common() if n>=3]
 t0=min(p['ts'] for p in allp)-2*86400000
-pos_all=json.load(open(f'{SD}/raw/master/position-history.json'))
+pos_all=[r for r in json.load(open(f'{SD}/raw/master/position-history.json')) if r.get('closed')]
 for s in PXS:
     f=f'{SD}/klines/1h/{s}.csv'
     if not _os.path.exists(f): continue

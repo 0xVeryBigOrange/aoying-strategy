@@ -18,7 +18,7 @@ for p in posts:
     else: p['cls']='O'; p['dir']=0; p['symbols']=[s for s in p['auto_symbols']]; p['labeled']=False
 json.dump(posts,open(f'{B}/x_posts_all.json','w'),ensure_ascii=False)
 # ---------- positions / orders
-pos=json.load(open(f'{M}/position-history.json'))
+pos=[r for r in json.load(open(f'{M}/position-history.json')) if r.get('closed')]
 P=[dict(id=str(r['positionId']),sym=r['symbol'],side=1 if r['side'].upper().startswith('L') else -1,o=r['opened'],c=r['closed'],pnl=float(r['closingPnl']),entry=float(r.get('avgCost') or r.get('entryPrice') or 0),exit=float(r.get('avgClosePrice') or 0)) for r in pos]
 traded=set(x['sym'] for x in P)
 ords=json.load(open(f'{M}/order-history.json'))

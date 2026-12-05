@@ -13,7 +13,7 @@ def aclass(sym):
     return 'us_stock' if b in TRADFI else 'crypto'
 
 M=SD+'/raw/master'
-pos=json.load(open(M+'/position-history.json'))
+pos=[r for r in json.load(open(M+'/position-history.json')) if r.get('closed')]  # partially-closed (still open) positions excluded; see extras open-position inference
 ords=json.load(open(M+'/order-history.json'))
 trans=json.load(open(M+'/transfer-history.json'))
 perf=json.load(open(M+'/performance_charts.json'))
@@ -497,7 +497,7 @@ for p in sorted(P,key=lambda x:x['closed_ms']):
     sim.append(dict(t_ms=p['closed_ms'],symbol=p['asset'],side=p['side'],lead_balance_est=round(b),ret_pct=round(r*100,3),copier_equity_gross=round(eq_g,4),copier_equity_net=round(eq_n,4)))
 mx=0;mdd=0
 for s_ in sim: mx=max(mx,s_['copier_equity_net']); mdd=min(mdd,s_['copier_equity_net']/mx-1) if mx>0 else -1.0
-COPY=dict(method='Lead balance at each entry is back-filled from the current margin balance minus later realized PnL and later net transfers (funding/fees/unrealized ignored). Each closed position is applied as a % of that balance, compounded in close order; net = minus ~5 bp slippage per side and 10% profit share on winning trades. Overlapping positions are treated sequentially. Rough illustration only.',
+COPY=dict(method='Lead balance at each entry is back-filled from the latest margin balance (the highest nightly snapshot since the last closed position or transfer, to limit the effect of unrealised PnL) minus later realized PnL and later net transfers (funding/fees/unrealized ignored). Each closed position is applied as a % of that balance, compounded in close order; net = minus ~5 bp slippage per side and 10% profit share on winning trades. Overlapping positions are treated sequentially. Rough illustration only.',
     n=len(sim),start=ts(sim[0]['t_ms']) if sim else None,end=ts(sim[-1]['t_ms']) if sim else None,
     gross_multiple=round(eq_g,3),net_multiple=round(eq_n,3),net_max_drawdown=round(mdd,4),
     example_10k_net=round(10000*eq_n),binance_copier_pnl=float(detail['copierPnl']),binance_copier_aum=float(detail['copyAum']),series=sim,
