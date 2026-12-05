@@ -110,16 +110,20 @@ R['risk']=dict(window=rw,full_twr=ratio(rd),pre_twr=ratio([x for x in rd if w0d 
 # ---------------- 4. inferred open positions
 last_close=collections.defaultdict(int)
 for p in P: last_close[(p['symbol'],p['side'].upper())]=max(last_close[(p['symbol'],p['side'].upper())],p['closed_ms'])
-og=collections.defaultdict(lambda:dict(qty=0.0,cost=0.0,first=None,last=None,n=0))
+og=collections.defaultdict(lambda:dict(qty=0.0,cost=0.0,oq=0.0,first=None,last=None,n=0))
 for o in O:
     if o.get('position_id'): continue
     ps=(o.get('position_side') or '').upper(); k=(o['symbol'],ps)
     if o['order_ms']<=last_close.get(k,0): continue
     g=og[k]; sgn=1 if o['action']=='open' else -1; g['qty']+=sgn*o['qty']; g['n']+=1
-    if o['action']=='open': g['cost']+=o['qty']*o['avg_price']
+    if o['action']=='open': g['cost']+=o['qty']*o['avg_price']; g['oq']+=o['qty']
     g['first']=min(g['first'] or o['order_ms'],o['order_ms']); g['last']=max(g['last'] or 0,o['order_ms'])
-og_rows=[dict(symbol=k[0],side=k[1].title(),qty_est=round(g['qty'],4),avg_entry_est=round(g['cost']/max(1e-12,g['qty']),6) if g['qty']>0 else None,
-   notional_est=round(g['cost']),first_order_sgt=sgt(g['first']),last_order_sgt=sgt(g['last']),n_orders=g['n']) for k,g in og.items() if g['qty']>1e-9]
+_pc={(r['symbol'],(r.get('side') or '').upper()):r for r in POSRAW.values() if not r.get('closed')}  # Binance 'Partially Closed' records
+def _ae(g): return g['cost']/g['oq'] if g['oq']>0 else None
+og_rows=[dict(symbol=k[0],side=k[1].title(),qty_est=round(g['qty'],4),avg_entry_est=round(_ae(g),6) if _ae(g) else None,
+   notional_est=round(g['qty']*_ae(g)) if _ae(g) else None,first_order_sgt=sgt(g['first']),last_order_sgt=sgt(g['last']),n_orders=g['n'],
+   partial_realized_pnl=round(float(_pc[k]['closingPnl'])) if k in _pc else None,partial_avg_close=float(_pc[k]['avgClosePrice']) if k in _pc else None,
+   binance_avg_cost=float(_pc[k]['avgCost']) if k in _pc else None) for k,g in og.items() if g['qty']>1e-9]
 lt=DET.get('lastTradeTime'); lastclose=max((p['closed_ms'] for p in P),default=0)
 R['open_guess']=dict(rows=og_rows,last_trade_sgt=sgt(int(lt)) if lt else None,last_close_sgt=sgt(lastclose) if lastclose else None,
   orders_until=sgt(max(o['order_ms'] for o in O)) if O else None,positions_hidden=not DET.get('positionShow',False),
