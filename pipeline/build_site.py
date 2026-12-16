@@ -7,6 +7,10 @@ def mini(src,dst=None):
     o=json.load(open(f'{SD}/{src}')); json.dump(o,open(f'{R}/data/{dst or src}','w'),ensure_ascii=False,separators=(',',':'))
 for f in ['summary','equity_curve','histograms','indicator_stats','hypotheses_stats','trades_table','x_posts','copier_sim','x_timing','extras','latest']:
     mini(f+'.json')
+# v7: OKX public profile (separate scope) + hand-curated self-disclosures; optional, never block the build
+for f in ['okx','disclosures']:
+    try: mini(f+'.json')
+    except Exception as e: print('WARN site data',f,e)
 # v6: coverage meta for the site (reported fill total from the raw endpoint meta)
 try:
     _fr=json.load(open(f'{SD}/raw/trade-history.json')); _ft=max(int(x.get('total') or 0) for x in _fr['meta'])

@@ -23,6 +23,7 @@ python3 analyze.py > analyze.log 2>&1 || { echo "FAIL: analyze (see analyze.log)
 python3 xanalyze.py > xanalyze.log 2>&1 || { echo "FAIL: xanalyze (see xanalyze.log)"; tail -20 xanalyze.log; exit 1; }
 python3 extras.py    || { echo "FAIL: extras"; exit 1; }
 python3 latest.py    || echo "WARN: latest focus block not refreshed"
+python3 okx.py       || echo "WARN: OKX public profile not refreshed (site keeps previous OKX data, marked stale)"
 python3 report.py    || { echo "FAIL: report"; exit 1; }
 python3 build_site.py || { echo "FAIL: build_site"; exit 1; }
 python3 -m playwright install chromium-headless-shell >/dev/null 2>&1 || true
@@ -37,6 +38,13 @@ tz=datetime.timezone(datetime.timedelta(hours=8))
 for r in sorted(new,key=lambda r:r['opened']):
     o=datetime.datetime.fromtimestamp(r['opened']/1000,tz).strftime('%m-%d %H:%M'); c=datetime.datetime.fromtimestamp(r['closed']/1000,tz).strftime('%m-%d %H:%M')
     print(f"  {r['symbol']:<14} {r['side']:<5} {o} → {c} SGT  PnL {r['closingPnl']:+,.0f} USDT  lev {r['leverage']}x")
+PY
+python3 - <<'PY' || echo "WARN: OKX summary unavailable"
+import json
+o=json.load(open('/workspace/aoying/site-data/okx.json'))
+if o.get('stale'): print(f"WARN: OKX data stale since {o.get('last_ok_sgt')} ({o.get('fetch_error')})")
+else:
+    s=o['stats']; print(f"okx: fetched {o['fetched_sgt']} | {s['all']['n']} closed, this month {s['this_month']['n']} / {s['this_month']['pnl']:+,} U, open {len(o['open_positions'])} (not included in Binance totals)")
 PY
 # keep a copy of the pipeline (minus logs, local secrets and caches) in the repo
 python3 /workspace/aoying/scripts/sync_pipeline.py || echo 'WARN: pipeline mirror failed'
