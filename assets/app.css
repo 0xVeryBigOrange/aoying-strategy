@@ -166,3 +166,21 @@ details.okx-all summary{cursor:pointer;color:var(--acc2,#60a5fa);font-size:14px;
  .disc-t td:nth-child(2){font-weight:600}.disc-t td:nth-child(3){min-width:0}}
 .disc-t td:nth-child(3),.disc-t td:nth-child(2){white-space:normal}
 td.lm{white-space:normal}
+
+/* v8: OKX latest inside top block + cross-exchange combined totals */
+.lt-okx{margin-top:12px;padding:10px 12px;border:1px solid rgba(96,165,250,.35);border-radius:12px;background:rgba(59,130,246,.06)}
+.lt-okx-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:13.5px}.lt-okx-h .mut{font-size:12px}
+.lt-okx p{margin:6px 0 4px;font-size:14.5px;line-height:1.6}.lt-okx p a{color:var(--acc2,#60a5fa)}
+.lt-okx-a{font-size:12.5px;line-height:1.5}
+.stale-tag{font-size:11.5px;padding:1px 7px;border-radius:999px;background:rgba(234,57,67,.18);color:#f5a3a8}
+.cx{border:1px solid rgba(240,185,11,.5);border-radius:12px;padding:10px 12px;margin:4px 0 12px;background:rgba(240,185,11,.05)}
+.cx-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14.5px;margin-bottom:8px}
+.cx-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cx-c{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg2)}
+.cx-c .dwv{font-size:24px}
+.cx-t{border:0;background:transparent;margin:4px 0 6px}.cx-t table{width:100%}.cx-t td{padding:5px 4px;font-size:13px;vertical-align:top;white-space:normal}
+.cx-t td.r{white-space:nowrap;font-weight:700}
+.cx-t .sm{font-size:11.5px;margin-top:2px}
+.cx-c .dws{font-size:12.5px;color:var(--mut);line-height:1.45}
+.cx-n{font-size:12px;line-height:1.55;margin-top:8px}
+@media (max-width:640px){.cx-grid{grid-template-columns:1fr}.cx-c .dwv{font-size:21px}}

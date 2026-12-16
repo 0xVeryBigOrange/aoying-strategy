@@ -1,5 +1,6 @@
 """Public OKX profile 10D55B51A3A16F9D ('allincrypto熬鹰资本') -> site-data/okx.json
-Separate from the Binance lead-account statistics: nothing here is added to Binance totals.
+The site combines these OKX figures with the Binance lead account in the cross-exchange totals at the top
+(computed in app.js from okx.json); per-trade strategy statistics elsewhere stay Binance lead-only.
 Fetches OKX public web endpoints (no key): closed position history, trade records, current positions,
 asset mix, and the profile page (nickname, bio, overview). On any fetch failure keeps the previous
 okx.json, marks it stale and exits 0 with a WARN line, so the Binance nightly update is not blocked."""

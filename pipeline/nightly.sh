@@ -44,7 +44,7 @@ import json
 o=json.load(open('/workspace/aoying/site-data/okx.json'))
 if o.get('stale'): print(f"WARN: OKX data stale since {o.get('last_ok_sgt')} ({o.get('fetch_error')})")
 else:
-    s=o['stats']; print(f"okx: fetched {o['fetched_sgt']} | {s['all']['n']} closed, this month {s['this_month']['n']} / {s['this_month']['pnl']:+,} U, open {len(o['open_positions'])} (not included in Binance totals)")
+    s=o['stats']; print(f"okx: fetched {o['fetched_sgt']} | {s['all']['n']} closed, this month {s['this_month']['n']} / {s['this_month']['pnl']:+,} U, open {len(o['open_positions'])} (included in the top cross-exchange totals)")
 PY
 # keep a copy of the pipeline (minus logs, local secrets and caches) in the repo
 python3 /workspace/aoying/scripts/sync_pipeline.py || echo 'WARN: pipeline mirror failed'

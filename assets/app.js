@@ -433,10 +433,10 @@ $('#modalClose').onclick=closeModal;$('#modal').onclick=e=>{if(e.target.id==='mo
 
 const TAGZ={Tradfi:['TradFi 品种','TradFi'],API_KEY_TRADE:['API 下单','API trading'],Top_Performer:['90天收益榜第1','Top performer (90D #1)'],Money_Maker:['收益额榜第1','Money maker #1'],LEGEND:['传奇徽章','Legend badge']};
 const tagName=t=>TAGZ[t]?T(TAGZ[t][0],TAGZ[t][1]):t;
-function dualWindow(){const E=D.extras;if(!E||!E.full)return '';const F=E.full,tt=F.top_trade||{},o=D.summary.stats.overall;
+function dualWindow(){const E=D.extras;if(!E||!E.full)return combinedBlock();const F=E.full,tt=F.top_trade||{},o=D.summary.stats.overall;
  const card=(h,v,s,c)=>`<div class="dw ${c||''}"><div class="dwh">${h}</div><div class="dwv">${v}</div><div class="dws">${s}</div></div>`;
- return `<div class="dualw">${card(T(`全周期 ${MD(F.start)}–${MD(F.end)}（币安日线口径）`,`Full period ${ME(F.start)}–${ME(F.end)} (Binance daily)`),money(F.total)+' U',T(`其中 ${MD(F.window_start)} 前约 ${(F.pre_window_pnl/1e4).toFixed(0)} 万 U（${pct(F.pre_share,0)}），没有逐笔明细 · ${tt.asset} 那笔${tt.side==='Short'?'空单':'多单'}占 ${pct(tt.share_full,0)}`,`${(F.pre_window_pnl/1e6).toFixed(2)}M (${pct(F.pre_share,0)}) came before ${ME(F.window_start)}, with no per-trade detail · the ${tt.asset} ${tt.side==='Short'?'short':'long'} is ${pct(tt.share_full,0)}`),'full')}
- ${card(T(`逐笔口径 ${MD(R0())}–${MD(R1())}（${NP()} 笔已平仓）`,`Per-trade ${ME(R0())}–${ME(R1())} (${NP()} closed)`),money(o.pnl)+' U',T(`本站大部分分析基于这一段 · ${tt.asset} 那笔占 ${pct(tt.share_window,0)}`,`Most analysis on this site uses this window · the ${tt.asset} trade is ${pct(tt.share_window,0)}`),'win')}</div>`}
+ return combinedBlock()+`<div class="dualw">${card(T(`币安带单号 · 全周期 ${MD(F.start)}–${MD(F.end)}（币安日线口径）`,`Binance lead · full period ${ME(F.start)}–${ME(F.end)} (Binance daily)`),money(F.total)+' U',T(`其中 ${MD(F.window_start)} 前约 ${(F.pre_window_pnl/1e4).toFixed(0)} 万 U（${pct(F.pre_share,0)}），没有逐笔明细 · ${tt.asset} 那笔${tt.side==='Short'?'空单':'多单'}占 ${pct(tt.share_full,0)}`,`${(F.pre_window_pnl/1e6).toFixed(2)}M (${pct(F.pre_share,0)}) came before ${ME(F.window_start)}, with no per-trade detail · the ${tt.asset} ${tt.side==='Short'?'short':'long'} is ${pct(tt.share_full,0)}`),'full')}
+ ${card(T(`币安带单号 · 逐笔口径 ${MD(R0())}–${MD(R1())}（${NP()} 笔已平仓）`,`Binance lead · per-trade ${ME(R0())}–${ME(R1())} (${NP()} closed)`),money(o.pnl)+' U',T(`本站大部分分析基于这一段 · ${tt.asset} 那笔占 ${pct(tt.share_window,0)}`,`Most analysis on this site uses this window · the ${tt.asset} trade is ${pct(tt.share_window,0)}`),'win')}</div>`}
 function covCards(cov){return `<div class="covc">${cov.map(r=>`<div class="covi"><div class="covt"><b>${r[0]}</b><span>${r[1]}</span></div><div class="mut">${r[2]}</div><div class="covn">${r[3]}</div></div>`).join('')}</div>`}
 function fullSec(){const E=D.extras;if(!E||!E.full)return '';const F=E.full,PU=E.full.period_u||{full:{},pre:{},post:{}},RK=E.risk||{},W=RK.window||{},FT=RK.full_twr||{},PR=RK.pre_twr||{},PO=RK.post_twr||{},A=E.assets||{},FE=E.fees,OG=E.open_guess||{},CP=E.copiers||{},MC=E.macro||{};
  const k=(l,v,s,c)=>`<div class="card kpi"><div class="l">${l}</div><div class="v ${c||''}">${v}</div><div class="s">${s||''}</div></div>`;
@@ -511,12 +511,12 @@ function drawFull(){const el=$('#fullChart');if(!el||!D.extras)return;const F=D.
  const s2=c.addAreaSeries({lineColor:'#f0b90b',topColor:'rgba(240,185,11,.35)',bottomColor:'rgba(240,185,11,0)',lineWidth:2,priceFormat:fm});s2.setData(post.map(pt));c.timeScale().fitContent();
  const h=$('#cpHist');if(h){const cs=D.extras.copiers.series;const c2=baseChart(h);charts.push(c2);const s=c2.addLineSeries({color:'#3b82f6',lineWidth:2,priceFormat:fm});s.setData(cs.filter(x=>x.copyAum!=null).map(x=>({time:Math.floor(sgtMs(x.t)/1000)+SGT,value:x.copyAum})));c2.timeScale().fitContent()}}
 
-function latestSec(){const X=D.latest;if(!X||!X.show)return '';
+function latestSec(){const X=D.latest;if(!X||!X.show){const ok0=okxLatest();return ok0?`<section class="latest" id="latest"><div class="lt-head"><span class="lt-badge">${T('最新动态 · 当前重点','Latest · Current focus')}</span></div>${ok0}</section>`:''}
  const A=X.asset,short=String(X.side).toLowerCase().startsWith('s');
  const sideZ=short?'空单':'多单',sideE=short?'short':'long';
  const md=s=>MD(s),hm=s=>s.slice(11,16),mdt=s=>`${MD(s)} ${hm(s)}`;
  const mde=s=>ME(s),mdte=s=>`${ME(s)} ${hm(s)}`;
- const wan=v=>(Math.abs(v)>=1e4?`${(v/1e4).toFixed(1)} 万`:`${Math.round(v)}`)+' U';
+ const wan=v=>(Math.abs(v)>=1e4?`${(Math.abs(v)/1e4).toFixed(1)} 万`:`${Math.abs(Math.round(v))}`)+' U';
  const wanS=v=>(v<0?'−':'+')+wan(v);
  const musd=v=>(Math.abs(v)>=1e6?`${(Math.abs(v)/1e6).toFixed(2)}M`:`${Math.round(Math.abs(v)/1e3)}k`)+' USDT';
  const musdS=v=>(v<0?'−':'+')+musd(v);
@@ -549,9 +549,10 @@ function latestSec(){const X=D.latest;if(!X||!X.show)return '';
    +(P?k(T('前一笔 '+A,'Previous '+A),WS(P.pnl),`${md(P.opened_sgt)} → ${md(P.closed_sgt)}`,cls(P.pnl)):'');
  }
  const posts=(X.posts||[]);
+ const okxL=okxLatest();
  return `<section class="latest" id="latest"><div class="lt-head"><span class="lt-badge">${T('最新动态 · 当前重点','Latest · Current focus')}</span>${X.mode==='open'?`<span class="badge">${T('持仓为推断，非币安公开数据','position inferred, not published by Binance')}</span>`:`<span class="badge">${T('已平仓','closed')}</span>`}<span class="lt-upd mut">${T('数据截至 ','Data as of ')}${mdt(X.generated_sgt)} (UTC+8)</span></div>
  <p class="lt-lead">${T(lead,leadE)}</p>
- <div class="lt-grid">${cards}</div>
+ <div class="lt-grid">${cards}</div>${okxL}
  <div class="lt-body"><div class="lt-chartbox"><div id="ltChart" class="chart lt-chart"></div><div class="legend"><span><i class="dot" style="background:#f0b90b"></i>${T(X.mode==='open'?'推断均价线':'开仓均价线',X.mode==='open'?'inferred average entry':'average entry')}</span>${P?`<span>▲▼ ${T('前一笔开/平仓','previous trade open/close')}</span>`:''}<span>■ ${T('本笔开仓','this entry')}</span></div></div>
  <div class="lt-txt">${body}${posts.length?`<div class="lt-posts"><b>${T('相关推文（按时间）','Related posts (chronological)')}</b>${posts.map(p=>`<a class="lt-post" href="${esc(p.url)}" target="_blank" rel="noopener"><span class="mut">${mdt(p.sgt)}</span> ${esc(p.text.replace(/https:\/\/t\.co\/\S+/g,'').replace(/\s+/g,' ').trim())}</a>`).join('')}</div>`:''}
  <div class="legend">${T(`币安对非跟单者隐藏当前持仓，持仓数量和均价由开仓订单推算（订单截至 ${X.orders_until?mdt(X.orders_until):'–'} UTC+8）；价格取最新 1 小时 K 线收盘价。平仓后本板块会改为平仓结果，几天后自动撤下。`,`Binance hides live positions from non-copiers, so size and average entry are inferred from opening orders (orders up to ${X.orders_until?mdte(X.orders_until):'–'} UTC+8); the price is the latest 1h close. Once the position closes, this block shows the result and is removed automatically a few days later.`)}</div></div></div></section>`}
@@ -573,7 +574,49 @@ function drawLatest(){const el=$('#ltChart');const X=D.latest;if(!el||!X||!X.sho
 const ms_of_sgt=s=>Date.parse(s.replace(' ','T')+(s.length<=16?':00':'')+'+08:00');
 
 
-// ---- v7: OKX public profile (separate scope) + self-disclosures
+
+// ---- v8: latest OKX situation inside the top latest block + cross-exchange combined totals
+function okxLatest(){const O=D.okx;if(!O||!O.stats||!O.stats.all)return '';
+ const P=(O.positions||[]).slice().sort((a,b)=>b.closed_ms-a.closed_ms),L=P[0],OP=O.open_positions||[],eq=(O.overview||{}).equity,M=O.stats.this_month,nk=esc((O.profile||{}).nickname||'');
+ const nm=r=>esc(r.lead_asset||r.asset)+(r.lead_asset&&r.asset!==r.lead_asset?T('（OKX 显示为 '+esc(r.asset)+'）',' (shown on OKX as '+esc(r.asset)+')'):'');
+ const sdZ=r=>r.side==='Short'?'空单':'多单',sdE=r=>r.side==='Short'?'short':'long';
+ const dt=s=>MD(s)+' '+s.slice(11,16),dte=s=>ME(s)+' '+s.slice(11,16);
+ let zh,en;
+ if(OP.length){zh='OKX 公开账户「'+nk+'」目前有 '+OP.length+' 个持仓';en='The OKX public profile "'+nk+'" has '+OP.length+' open position(s) now';}
+ else{zh='OKX 公开账户「'+nk+'」目前<b>无持仓</b>';en='The OKX public profile "'+nk+'" has <b>no open positions</b> now';}
+ if(eq!=null){zh+='，账户权益约 '+fmt(eq)+' U';en+='; account equity is about '+fmt(eq)+' USDT';}
+ zh+='。';en+='.';
+ if(L){zh+='最近一笔已平仓：'+dt(L.opened_sgt)+' 开 '+nm(L)+' '+sdZ(L)+'（'+L.lever+'x），'+dt(L.closed_sgt)+(L.liquidated?' 被<strong>强平</strong>':' 平仓')+'，已实现盈亏 <span class="'+cls(L.pnl)+'">'+money(Math.round(L.pnl))+' U</span>。';
+  en+=' Last closed position: '+nm(L)+' '+sdE(L)+' ('+L.lever+'x), opened '+dte(L.opened_sgt)+', '+(L.liquidated?'<strong>liquidated</strong>':'closed')+' '+dte(L.closed_sgt)+', realised <span class="'+cls(L.pnl)+'">'+money(Math.round(L.pnl))+' USDT</span>.';}
+ if(M){zh+=' '+(+M.month.slice(5))+' 月 OKX 共 '+M.n+' 笔已平仓，合计 <span class="'+cls(M.pnl)+'">'+money(M.pnl)+' U</span>。';
+  en+=' In '+ME(M.month+'-01').split(' ')[0]+', OKX closed '+M.n+' position(s) totalling <span class="'+cls(M.pnl)+'">'+money(M.pnl)+' USDT</span>.';}
+ const stale=okxStale();
+ return '<div class="lt-okx"><div class="lt-okx-h"><b>'+T('OKX 最新情况','Latest on OKX')+'</b><span class="mut">'+T('OKX 数据抓取于 ','OKX data fetched ')+esc(O.last_ok_sgt||O.fetched_sgt||'–')+' (UTC+8)</span>'+(stale?'<span class="stale-tag">'+T('不是最新','may be out of date')+'</span>':'')+'</div>'+
+  '<p>'+T(zh,en)+' <a href="#okx">'+T('OKX 明细见第八节','OKX detail in section 8')+'</a></p>'+
+  '<div class="mut lt-okx-a">'+T('归属说明：该 OKX 主页的昵称和简介「是本人，占个名，防山寨。」指向熬鹰本人，但他没有在 X 上直接确认过这个 OKX 账户。','Attribution: the nickname and bio of this OKX profile ("It is me, just reserving the name against impersonators") point to 熬鹰, but he has not directly confirmed this OKX account on X.')+'</div></div>';
+}
+function okxWin(start){const O=D.okx;if(!O||!(O.positions||[]).length)return null;const rows=O.positions.filter(r=>r.opened_sgt.slice(0,10)>=start);const w=rows.filter(r=>r.pnl>0).length;
+ return {n:rows.length,wins:w,pnl:rows.reduce((a,r)=>a+r.pnl,0),price:rows.reduce((a,r)=>a+(r.price_pnl||0),0),fee:rows.reduce((a,r)=>a+(r.fee||0),0),funding:rows.reduce((a,r)=>a+(r.funding||0),0)};}
+function combinedBlock(){const O=D.okx,E=D.extras;if(!O||!O.stats||!O.stats.all||!E||!E.full)return '';
+ const F=E.full,o=D.summary.stats.overall,LS=O.lead_start||F.start,A=okxWin(LS),B=okxWin(R0());if(!A||!B)return '';
+ const cA=F.total+A.pnl,cB=o.pnl+B.pnl,stale=okxStale();
+ const bw=D.trades_table.filter(t=>t.pnl_usdt>0).length;
+ const row=(l,v,sub)=>'<tr><td>'+l+(sub?'<div class="mut sm">'+sub+'</div>':'')+'</td><td class="r '+cls(v)+'">'+money(Math.round(v))+'</td></tr>';
+ const tbl=rows=>'<div class="tw cx-t"><table><tbody>'+rows+'</tbody></table></div>';
+ const okxSub=w=>T('OKX 已实现盈亏，含手续费和资金费 · 盈利 '+w.wins+' 笔','OKX realised PnL, incl. fees and funding · '+w.wins+' winners');
+ return '<div class="cx" id="combined"><div class="cx-h"><b>'+T('跨交易所合计 · 币安带单号 + OKX 公开账户','Cross-exchange total · Binance lead + OKX public profile')+'</b>'+(stale?'<span class="stale-tag">'+T('OKX 数据不是最新','OKX data may be out of date')+'</span>':'')+'</div>'+
+ '<div class="cx-grid">'+
+ '<div class="cx-c"><div class="dwh">'+T('全周期 '+MD(F.start)+'–'+MD(F.end)+' · 账户口径合计','Full period '+ME(F.start)+'–'+ME(F.end)+' · account-level total')+'</div><div class="dwv '+cls(cA)+'">'+money(Math.round(cA))+' U</div>'+
+  tbl(row(T('币安带单号：日线累计盈亏','Binance lead: daily cumulative PnL'),F.total,T('含未实现盈亏；截至 '+MD(F.end),'incl. unrealised PnL; as of '+ME(F.end)))+row(T('OKX：'+MD(LS)+' 以来已实现盈亏','OKX: realised PnL since '+ME(LS)),A.pnl,okxSub(A)))+
+  '<div class="dws">'+T('同一起点（带单号 6/3 开号）。OKX 当前无持仓，已实现盈亏即其账户结果；币安日线含推断中 ANT 空单的未实现盈亏。','Same start (the lead account opened on Jun 3). OKX has no open positions, so its realised PnL is its account result; the Binance daily figure includes the unrealised PnL of the inferred ANT short.')+'</div></div>'+
+ '<div class="cx-c"><div class="dwh">'+T('逐笔口径 '+MD(R0())+'–'+MD(R1())+' · 已平仓合计','Per-trade '+ME(R0())+'–'+ME(R1())+' · closed-position total')+'</div><div class="dwv '+cls(cB)+'">'+money(Math.round(cB))+' U</div>'+
+  tbl(row(T('币安带单号：'+o.n+' 笔已平仓','Binance lead: '+o.n+' closed'),o.pnl,T('平仓盈亏，不含手续费和资金费 · 盈利 '+bw+' 笔','closing PnL, excl. fees and funding · '+bw+' winners'))+row(T('OKX：'+MD(R0())+' 以来开仓的 '+B.n+' 笔已平仓','OKX: '+B.n+' closed, opened since '+ME(R0())),B.pnl,okxSub(B)))+
+  '<div class="dws">'+T('合计笔数 '+(o.n+B.n)+'（币安带单号 '+o.n+' 笔 + OKX '+B.n+' 笔）；盈利 '+(bw+B.wins)+' 笔。两边盈亏口径略有差别，见下方说明。','Combined count '+(o.n+B.n)+' (Binance lead '+o.n+' + OKX '+B.n+'); '+(bw+B.wins)+' winners. PnL definitions differ slightly; see the note below.')+'</div></div>'+
+ '</div><div class="cx-n mut">'+T('口径说明：币安已平仓盈亏是币安仓位记录里的平仓盈亏，不含手续费和资金费；OKX 已实现盈亏含手续费和资金费，因此 OKX 部分相对偏保守。OKX 公开账户不是带单产品，按“不同交易所的总数合并、不区分是否带单”的口径计入。OKX 归属见最新动态里的说明；他本人披露的其他账户没有公开逐笔数据，未计入。下方两张卡仍是币安带单号单独的数字。',
+  'Definitions: Binance closed PnL is the closing PnL in Binance position records, excluding fees and funding; OKX realised PnL includes fees and funding, so the OKX part is comparatively conservative. The OKX public profile is not a copy-trading product; it is included here because totals are combined across exchanges regardless of lead status. See the latest block for the OKX attribution note. Other accounts he has self-disclosed have no public per-trade data and are not included. The two cards below remain Binance lead-only figures.')+'</div></div>';
+}
+
+// ---- v7: OKX public profile + self-disclosures
 function okxStale(){const O=D.okx;if(!O)return true;if(O.stale)return true;const t=O.fetched_sgt?sgtMs(O.fetched_sgt):0;return Date.now()-t>36*3600e3}
 function okxSec(){const O=D.okx;if(!O||!O.stats||!O.stats.all)return '';
  const S=O.stats,A=S.all,L=S.since_lead_start,M=S.this_month,P=O.profile||{},OV=O.overview||{};
@@ -582,8 +625,8 @@ function okxSec(){const O=D.okx;if(!O||!O.stats||!O.stats.all)return '';
  const LS=MD(O.lead_start),LSe=ME(O.lead_start),mon=(M.month||'').slice(5);
  const op=(O.open_positions||[]).length,eq=OV.equity,as=(O.assets||[]).map(a=>fmt(a.amount,2)+' '+a.currency).join(', ');
  const stale=okxStale();
- const zh='OKX 公开账户（单独统计）：'+(+mon)+' 月 '+M.n+' 笔合计 <em>'+wanS(M.pnl)+'</em>；'+LS+' 以来（与带单号同期）'+L.n+' 笔合计 <em>'+wanS(L.pnl)+'</em>，胜率 '+pct(L.win_rate)+'；页面可见的全部 '+A.n+' 笔合计 '+wanS(A.pnl)+'，其中 '+A.liquidations+' 笔被强平。'+(op?'目前有 '+op+' 个持仓。':'目前无持仓')+(eq!=null?'，账户权益约 '+fmt(eq)+' U'+(as?'（资产 '+as+'）':''):'')+'。';
- const en='OKX public profile (tracked separately): '+M.n+' trades in '+ME(M.month+'-01').split(' ')[0]+' total <em>'+kU(M.pnl)+'</em>; since '+LSe+' (same period as the lead account) '+L.n+' trades total <em>'+kU(L.pnl)+'</em>, win rate '+pct(L.win_rate)+'; all '+A.n+' visible trades total '+kU(A.pnl)+', '+A.liquidations+' of them liquidated. '+(op?op+' open position(s) now':'No open positions now')+(eq!=null?'; account equity about '+fmt(eq)+' USDT'+(as?' (assets: '+as+')':''):'')+'.';
+ const zh='OKX 公开账户：'+(+mon)+' 月 '+M.n+' 笔合计 <em>'+wanS(M.pnl)+'</em>；'+LS+' 以来（与带单号同期）'+L.n+' 笔合计 <em>'+wanS(L.pnl)+'</em>，胜率 '+pct(L.win_rate)+'；页面可见的全部 '+A.n+' 笔合计 '+wanS(A.pnl)+'，其中 '+A.liquidations+' 笔被强平。'+(op?'目前有 '+op+' 个持仓。':'目前无持仓')+(eq!=null?'，账户权益约 '+fmt(eq)+' U'+(as?'（资产 '+as+'）':''):'')+'。';
+ const en='OKX public profile: '+M.n+' trades in '+ME(M.month+'-01').split(' ')[0]+' total <em>'+kU(M.pnl)+'</em>; since '+LSe+' (same period as the lead account) '+L.n+' trades total <em>'+kU(L.pnl)+'</em>, win rate '+pct(L.win_rate)+'; all '+A.n+' visible trades total '+kU(A.pnl)+', '+A.liquidations+' of them liquidated. '+(op?op+' open position(s) now':'No open positions now')+(eq!=null?'; account equity about '+fmt(eq)+' USDT'+(as?' (assets: '+as+')':''):'')+'.';
  const kpi=(l,o,s)=>'<div class="card kpi"><div class="l">'+l+'</div><div class="v '+cls(o.pnl)+'">'+money(o.pnl)+'</div><div class="s">'+o.n+' '+T('笔','trades')+' · '+T('胜率','win')+' '+pct(o.win_rate)+' · '+T('强平','liq.')+' '+o.liquidations+(s?' · '+s:'')+'</div></div>';
  const nm=r=>esc(r.asset)+(r.asset!==r.lead_asset?'<span class="mut">（'+esc(r.lead_asset)+'）</span>':'');
  const sd=r=>r.side==='Long'?'<span class="up">'+T('多','Long')+'</span>':'<span class="dn">'+T('空','Short')+'</span>';
@@ -593,17 +636,17 @@ function okxSec(){const O=D.okx;if(!O||!O.stats||!O.stats.all)return '';
    T('按订单推断仍持有（推断开仓 '+MD(r.lead_open_inferred.first_order_sgt)+' '+r.lead_open_inferred.first_order_sgt.slice(11)+'，均价约 '+(+r.lead_open_inferred.avg_entry_est).toFixed(2)+'）','Inferred still open from orders (inferred entry '+ME(r.lead_open_inferred.first_order_sgt)+' '+r.lead_open_inferred.first_order_sgt.slice(11)+', avg ≈ '+(+r.lead_open_inferred.avg_entry_est).toFixed(2)+')');
  const dt=r=>MD(r.opened_sgt)+' '+r.opened_sgt.slice(11)+' → '+MD(r.closed_sgt)+' '+r.closed_sgt.slice(11);const row=r=>'<tr><td>'+nm(r)+' '+sd(r)+' <span class="mut">'+r.lever+'x</span><div class="only-m mut sm">'+dt(r)+'</div></td><td class="nw hide-m">'+MD(r.opened_sgt)+' '+r.opened_sgt.slice(11)+' → '+MD(r.closed_sgt)+' '+r.closed_sgt.slice(11)+'</td><td class="r hide-m">'+fmt(r.open_px,2)+' → '+fmt(r.close_px,2)+'</td><td class="r '+cls(r.pnl)+'">'+money(r.pnl)+(r.liquidated?' <span class="liq">'+T('强平','liq')+'</span>':'')+'</td>';
  const mtot=mt.reduce((a,r)=>a+r.pnl,0),ltot=mt.reduce((a,r)=>a+(r.lead_match||[]).reduce((b,x)=>b+x.pnl,0),0);
- return '<section id="okx"><h2>'+T('八、OKX 公开账户（单独统计）','8 · OKX public profile (tracked separately)')+'</h2>'+
+ return '<section id="okx"><h2>'+T('八、OKX 公开账户（逐笔明细）','8 · OKX public profile (position detail)')+'</h2>'+
  '<div class="okx-attr"><b>'+T('归属说明：','Attribution: ')+'</b>'+T('OKX 上有一个公开的个人交易主页 <a href="'+O.url+'" target="_blank" rel="noopener">'+O.unique_name+'</a>，昵称「'+esc(P.nickname)+'」，简介「'+esc(P.bio)+'」。从昵称和简介看，这个主页指向熬鹰本人，但<b>他没有在 X 上直接确认过这个 OKX 账户</b>。它是普通的个人公开主页，不是带单产品，也没有跟单功能。本节数字只反映这个主页公开显示的内容。',
    'OKX shows a public personal trading profile <a href="'+O.url+'" target="_blank" rel="noopener">'+O.unique_name+'</a> with the nickname "'+esc(P.nickname)+'" and the bio "'+esc(P.bio)+'" ("It\'s me, just reserving the name against impersonators"). The nickname and bio point to 熬鹰, but <b>he has not directly confirmed this OKX account on X</b>. It is an ordinary personal public profile, not a copy-trading product. The figures below only reflect what that profile shows publicly.')+'</div>'+
- '<div class="scope">'+T('📏 <b>口径：</b>本节数字只来自这个 OKX 主页，<b>没有计入</b>本站任何币安带单号的统计（标题数字、总盈亏、胜率、逐笔统计都不含 OKX）。盈亏为 OKX 显示的已实现盈亏，含手续费和资金费。','📏 <b>Scope:</b> figures in this section come only from this OKX profile and are <b>not included</b> in any Binance lead-account statistic on this site (headline, total PnL, win rate and per-trade stats exclude OKX). PnL is OKX\'s realised PnL, including fees and funding.')+'</div>'+
+ '<div class="scope">'+T('📏 <b>口径：</b>本节是这个 OKX 主页的逐笔明细。顶部<a href="#combined">跨交易所合计</a>已把这里的 OKX 盈亏与币安带单号合并；其余各节的逐笔策略统计（笔数、胜率、指标证据等）仍只覆盖币安带单号。盈亏为 OKX 显示的已实现盈亏，含手续费和资金费。','📏 <b>Scope:</b> this section gives the position-level detail of this OKX profile. The <a href="#combined">cross-exchange totals</a> at the top already combine its PnL with the Binance lead account; per-trade strategy statistics elsewhere (trade count, win rate, indicator evidence) still cover only the Binance lead account. PnL is OKX\'s realised PnL, including fees and funding.')+'</div>'+
  (stale?'<div class="stale">⚠️ '+T('最近一次 OKX 数据刷新'+(O.fetch_attempt_sgt?'（'+O.fetch_attempt_sgt+'，UTC+8）':'')+'没有成功，下面仍是 '+(O.last_ok_sgt||'–')+'（UTC+8）抓取的数据，不是最新。','The latest OKX refresh'+(O.fetch_attempt_sgt?' ('+O.fetch_attempt_sgt+' UTC+8)':'')+' did not succeed; the data below is from '+(O.last_ok_sgt||'–')+' (UTC+8) and may be out of date.')+'</div>':'')+
  '<div class="verdict okx-v"><div class="vtop"><span class="vbadge">'+T('OKX 结论','OKX summary')+'</span><span class="vupd">'+T('OKX 数据抓取于 ','OKX data fetched ')+esc(O.last_ok_sgt||O.fetched_sgt)+' (UTC+8)</span></div><p class="vtext">'+T(zh,en)+'</p></div>'+
  '<div class="grid g4" style="margin-top:12px">'+kpi(T((+mon)+' 月','This month ('+(M.month||'')+')'),M)+kpi(T(LS+' 以来（带单号同期）','Since '+LSe+' (lead period)'),L)+kpi(T('全部可见历史','All visible history'),A,T('自 ','from ')+(O.first_position_sgt||'').slice(0,10))+
  '<div class="card kpi"><div class="l">'+T('当前持仓 / 权益','Open positions / equity')+'</div><div class="v">'+op+' · '+(eq!=null?fmt(eq):'–')+' U</div><div class="s">'+(as?T('资产 ','Assets ')+esc(as):'')+(OV.pnl!=null?' · '+T('OKX 页面自报累计收益 ','OKX page cumulative PnL ')+money(OV.pnl)+' U':'')+'</div></div></div>'+
  '<p class="mut" style="font-size:12.5px;margin-top:8px">'+T('OKX 页面自报的累计收益（'+money(OV.pnl||0)+' U）是 OKX 自己的口径和统计区间，和上面按已平仓位逐笔加总的结果不同，仅作对照。','The cumulative PnL OKX shows on the page ('+money(OV.pnl||0)+' USDT) uses OKX\'s own definition and period and differs from the per-position totals above; shown for reference only.')+'</p>'+
- (mt.length?'<h3>'+T('与带单号同期、同品种同方向的仓位','Positions matching the lead account (same asset, same direction, overlapping time)')+'</h3><p class="sub">'+T(LS+' 以来 OKX 共 '+O.overlap.n_since_lead+' 笔，其中 '+mt.length+' 笔在同一时间段内和币安带单号做了同品种、同方向的仓位。两边盈亏分别列出，<b>互不计入</b>。OKX 这 '+mt.length+' 笔合计 '+money(Math.round(mtot))+' U，对应带单号已平仓位合计 '+money(ltot)+' U。',
-   'Since '+LSe+', '+mt.length+' of '+O.overlap.n_since_lead+' OKX positions overlap in time with a Binance lead position in the same asset and direction. PnL is listed side by side and <b>not combined</b>. These '+mt.length+' OKX positions total '+money(Math.round(mtot))+' USDT; the matching closed lead positions total '+money(ltot)+' USDT.')+'</p>'+
+ (mt.length?'<h3>'+T('与带单号同期、同品种同方向的仓位','Positions matching the lead account (same asset, same direction, overlapping time)')+'</h3><p class="sub">'+T(LS+' 以来 OKX 共 '+O.overlap.n_since_lead+' 笔，其中 '+mt.length+' 笔在同一时间段内和币安带单号做了同品种、同方向的仓位。下表把两边盈亏并排列出以便对照；两边的盈亏都已计入顶部的跨交易所合计。OKX 这 '+mt.length+' 笔合计 '+money(Math.round(mtot))+' U，对应带单号已平仓位合计 '+money(ltot)+' U。',
+   'Since '+LSe+', '+mt.length+' of '+O.overlap.n_since_lead+' OKX positions overlap in time with a Binance lead position in the same asset and direction. The table lists both sides side by side for comparison; both are included in the cross-exchange totals at the top. These '+mt.length+' OKX positions total '+money(Math.round(mtot))+' USDT; the matching closed lead positions total '+money(ltot)+' USDT.')+'</p>'+
  '<div class="tw"><table><thead><tr><th>'+T('OKX 仓位','OKX position')+'</th><th class="hide-m">'+T('开 → 平 (UTC+8)','Open → close (UTC+8)')+'</th><th class="r hide-m">'+T('开 → 平价格','Entry → exit')+'</th><th class="r">'+T('OKX 盈亏 U','OKX PnL U')+'</th><th>'+T('币安带单号同期同向仓位（对照）','Binance lead position, same period (reference)')+'</th></tr></thead><tbody>'+
  mt.map(r=>row(r)+'<td class="lm">'+leadCell(r)+'</td></tr>').join('')+'</tbody></table></div>':'')+
  '<h3>'+T('OKX 按月（按平仓月份）','OKX by month (close month)')+'</h3><div class="tw"><table><thead><tr><th>'+T('月份','Month')+'</th><th class="r">'+T('笔数','N')+'</th><th class="r">'+T('胜率','Win')+'</th><th class="r">'+T('强平','Liq.')+'</th><th class="r">'+T('盈亏 U','PnL U')+'</th></tr></thead><tbody>'+
@@ -615,7 +658,7 @@ function discloseSec(){const X=D.disclosures;if(!X||!(X.rows||[]).length)return 
  return '<section id="disclose"><h2>'+T('九、本人披露的其他账户与资产（未经核实）','9 · Accounts and assets he has self-disclosed (unverified)')+'</h2><p class="sub">'+T('下面是熬鹰在 X 上公开提到过的个人账户和资产，按原文摘录。本站<b>无法核实</b>这些说法，也没有把其中任何数字计入统计。','Personal accounts and assets 熬鹰 has mentioned in public X posts, quoted from the originals. This site <b>cannot verify</b> these statements and does not include any of these figures in its statistics.')+'</p>'+
  '<div class="tw"><table class="disc-t"><thead><tr><th>'+T('日期 (UTC+8)','Date (UTC+8)')+'</th><th>'+T('类别','Type')+'</th><th>'+T('他怎么说','What he said')+'</th><th>'+T('核实','Verified')+'</th><th>'+T('来源','Source')+'</th></tr></thead><tbody>'+
  X.rows.slice().sort((a,b)=>a.date<b.date?1:-1).map(r=>'<tr><td class="nw">'+esc(r.date.slice(0,10))+'</td><td>'+esc(T(r.cat_zh,r.cat_en))+'</td><td>'+(LANG==='zh'?'「'+esc(r.quote)+'」':esc(r.en)+'<div class="mut" style="font-size:12px">「'+esc(r.quote)+'」</div>')+'</td><td><span class="unv">'+T('未经核实','Unverified')+'</span></td><td><a href="'+esc(r.url)+'" target="_blank" rel="noopener">X</a></td></tr>').join('')+'</tbody></table></div></section>'}
-function scopeNote(){return '<div class="scope">'+T('📏 <b>统计口径：</b>除非某一节另有说明，本站的逐笔统计（笔数、胜率、盈亏、指标证据等）只覆盖币安带单号 5075281354358777856。OKX 公开账户放在<a href="#okx">第八节</a>单独统计，不计入任何带单号数字；他本人披露的其他账户见<a href="#disclose">第九节</a>，均未经核实。','📏 <b>Scope:</b> unless a section says otherwise, per-trade statistics on this site (trade count, win rate, PnL, indicator evidence) cover only Binance lead portfolio 5075281354358777856. The OKX public profile is tracked separately in <a href="#okx">section 8</a> and is not included in any lead-account figure; other accounts he has self-disclosed are listed, unverified, in <a href="#disclose">section 9</a>.')+'</div>'}
+function scopeNote(){return '<div class="scope">'+T('📏 <b>统计口径：</b>顶部「最新动态」同时展示币安带单号（持仓为推断）和 OKX 公开账户的最新情况；顶部「跨交易所合计」把币安带单号与 OKX 公开账户的盈亏合并，不区分是否带单，并列出两边的组成。<a href="#combined">合计</a>以下各节的逐笔策略统计（笔数、胜率、指标证据等）仍只覆盖币安带单号 5075281354358777856，除非该节另有说明。OKX 逐笔明细见<a href="#okx">第八节</a>；该 OKX 主页的昵称和简介指向熬鹰本人，但他没有在 X 上直接确认过这个账户。他本人披露的其他账户见<a href="#disclose">第九节</a>，没有公开逐笔数据，均未经核实，未计入合计。','📏 <b>Scope:</b> the "Latest" block at the top shows the current situation of both the Binance lead account (position inferred) and the OKX public profile. The "cross-exchange total" at the top combines PnL from the Binance lead account and the OKX public profile regardless of lead status, with both components shown. Below that, per-trade strategy statistics (trade count, win rate, indicator evidence) cover only Binance lead portfolio 5075281354358777856 unless a section says otherwise. Position detail for OKX is in <a href="#okx">section 8</a>; the nickname and bio of that OKX profile point to 熬鹰, but he has not directly confirmed this account on X. Other accounts he has self-disclosed are listed, unverified, in <a href="#disclose">section 9</a>; they have no public per-trade data and are not included in the totals.')+'</div>'}
 
 function bindAll(){
  $('#eqTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('#eqTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));drawEquity(b.dataset.k)});
