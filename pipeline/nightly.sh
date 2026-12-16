@@ -22,6 +22,7 @@ python3 klines.py    || { echo "FAIL: klines"; exit 1; }
 python3 analyze.py > analyze.log 2>&1 || { echo "FAIL: analyze (see analyze.log)"; tail -20 analyze.log; exit 1; }
 python3 xanalyze.py > xanalyze.log 2>&1 || { echo "FAIL: xanalyze (see xanalyze.log)"; tail -20 xanalyze.log; exit 1; }
 python3 extras.py    || { echo "FAIL: extras"; exit 1; }
+python3 latest.py    || echo "WARN: latest focus block not refreshed"
 python3 report.py    || { echo "FAIL: report"; exit 1; }
 python3 build_site.py || { echo "FAIL: build_site"; exit 1; }
 python3 -m playwright install chromium-headless-shell >/dev/null 2>&1 || true

@@ -14,7 +14,7 @@ const compact=x=>{const a=Math.abs(x);const s=x<0?'-':'';if(a>=1e6)return s+(a/1
 const SGT=8*3600;const ASOF=()=>(D.summary.generated_sgt||'').slice(0,16)+' (UTC+8)';const MD=x=>+x.slice(5,7)+'/'+ +x.slice(8,10);const ME=x=>['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+x.slice(5,7)]+' '+ +x.slice(8,10);const NP=()=>D.trades_table.length;const R0=()=>D.trades_table.reduce((a,t)=>t.opened_sgt<a?t.opened_sgt:a,'9').slice(0,10);const R1=()=>D.trades_table.reduce((a,t)=>t.closed_sgt>a?t.closed_sgt:a,'0').slice(0,10);
 const sgtMs=s=>Date.parse(s.replace(' ','T')+'+08:00');
 
-const FILES=['summary','equity_curve','histograms','indicator_stats','hypotheses_stats','trades_table','order_markers','copier_sim','x_timing','posts_trades','px/_index','extras'];
+const FILES=['summary','equity_curve','histograms','indicator_stats','hypotheses_stats','trades_table','order_markers','copier_sim','x_timing','posts_trades','px/_index','extras','latest'];
 Promise.all(FILES.map(f=>fetch('data/'+f+'.json').then(r=>r.json()))).then(a=>{FILES.forEach((f,i)=>D[f.replace('px/_index','px_index')]=a[i]);D.x_posts=[];
   D.trades_table.forEach(t=>{t.opened_ms=sgtMs(t.opened_sgt);t.closed_ms=sgtMs(t.closed_sgt)});render();}).catch(e=>{$('#app').innerHTML='<div class="loading">Failed to load data: '+esc(e)+'</div>';console.error(e)});
 
@@ -41,7 +41,7 @@ function render(){
   $('#app').innerHTML=hero(S)+overview(S)+fullSec()+profile(S)+indicators(S)+tradesSec()+sides(S)+postsx()+posts();
   $('#footer').innerHTML=`<div>${T('由 大橙子 制作','Made by 大橙子')} · <a href="https://x.com/0xVeryBigOrange" target="_blank" rel="noopener">@0xVeryBigOrange</a> · <a href="https://github.com/0xVeryBigOrange/aoying-strategy" target="_blank" rel="noopener">GitHub</a></div>
    <div style="margin-top:6px">${T('数据截至 '+ASOF()+'（每晚自动更新），来自币安带单公开/非官方接口、币安合约公开K线、@thankUcrypto 公开推文。策略部分为统计推断，不是交易者本人公布的策略，不构成投资建议。与熬鹰本人及币安无关。','Data as of '+ASOF()+' (refreshed nightly) from Binance copy-trading public/unofficial endpoints, Binance futures public klines and @thankUcrypto public posts. The strategy is statistical inference, not the trader\'s published method, and not investment advice. Not affiliated with the trader or Binance.')}</div>`;
-  drawEquity('closed');drawCopier();drawFull();bindAll();
+  drawEquity('closed');drawCopier();drawFull();drawLatest();bindAll();
 }
 
 function verdict(S){const st=S.stats,o=st.overall,sh=st.short,PT=D.posts_trades||{},c=(PT.state||{}).counts||{};
@@ -60,7 +60,7 @@ function verdict(S){const st=S.stats,o=st.overall,sh=st.short,PT=D.posts_trades|
 return `<div class="verdict"><div class="vtop"><span class="vbadge">${T('一句话结论','TL;DR')}</span><span class="vupd">${T('最后更新 ','Updated ')}${ASOF()}</span></div><p class="vtext">${T(zh,en)}</p>${dualWindow()}
  <div class="vchips">${chips.map(x=>`<div class="vchip"><div class="vl">${x[0]}</div><div class="vv">${x[1]}</div><div class="vs">${x[2]}</div></div>`).join('')}</div>
  <a class="vby" href="https://x.com/0xVeryBigOrange" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>${T('分析：大橙子 @0xVeryBigOrange','Analysis by 大橙子 @0xVeryBigOrange')}</a></div>`}
-function hero(S){const L=S.lead;return `<div class="hero">${verdict(S)}<h1>${T('熬鹰资本：从 '+NP()+' 笔实盘反推他的交易策略','熬鹰资本 (Aoying): reverse-engineering a strategy from '+NP()+' live trades')}</h1>
+function hero(S){const L=S.lead;return `<div class="hero">${latestSec()}${verdict(S)}<h1>${T('熬鹰资本：从 '+NP()+' 笔实盘反推他的交易策略','熬鹰资本 (Aoying): reverse-engineering a strategy from '+NP()+' live trades')}</h1>
  <p>${T('币安带单号','Binance lead portfolio')} <a href="https://www.binance.com/zh-CN/copy-trading/lead-details/${L.portfolio_id}" target="_blank" rel="noopener">${L.portfolio_id}</a> · X <a href="https://x.com/thankUcrypto" target="_blank" rel="noopener">@thankUcrypto</a></p>
  <div style="margin-top:10px">${(L.tags||[]).map(t=>`<span class="badge">${esc(tagName(t))}</span>`).join('')}<span class="badge">${T('跟单','Copiers')} ${L.followers}/1000</span><span class="badge">${T('分润','Profit share')} ${L.profit_share}%</span></div>
  <div class="disc">⚠️ <b>${T('免责声明：','Disclaimer: ')}</b>${T('本站的“策略/指标”内容全部是根据公开成交记录做的<b>统计推断</b>，不是熬鹰本人公布的策略，<b>不构成任何投资建议</b>。数据截至 '+ASOF()+'，来自币安网页背后的公开/非官方接口，可能不完整或随时变化。他本人在带单简介里写着“超高杠杆，不建议跟”。','Everything about his "strategy" or "indicators" here is <b>statistical inference</b> from public fills. It is not the trader\'s own published method and <b>not investment advice</b>. Data as of '+ASOF()+' from Binance\'s public/unofficial web endpoints; it may be incomplete or change. His own profile says "ultra-high leverage, not recommended to copy".')}</div></div>`}
@@ -510,6 +510,67 @@ function drawFull(){const el=$('#fullChart');if(!el||!D.extras)return;const F=D.
  const s1=c.addAreaSeries({lineColor:'#8a94a8',topColor:'rgba(138,148,168,.3)',bottomColor:'rgba(138,148,168,0)',lineWidth:2,priceFormat:fm,lastValueVisible:false,priceLineVisible:false});s1.setData([...pre,post[0]].filter(Boolean).map(pt));
  const s2=c.addAreaSeries({lineColor:'#f0b90b',topColor:'rgba(240,185,11,.35)',bottomColor:'rgba(240,185,11,0)',lineWidth:2,priceFormat:fm});s2.setData(post.map(pt));c.timeScale().fitContent();
  const h=$('#cpHist');if(h){const cs=D.extras.copiers.series;const c2=baseChart(h);charts.push(c2);const s=c2.addLineSeries({color:'#3b82f6',lineWidth:2,priceFormat:fm});s.setData(cs.filter(x=>x.copyAum!=null).map(x=>({time:Math.floor(sgtMs(x.t)/1000)+SGT,value:x.copyAum})));c2.timeScale().fitContent()}}
+
+function latestSec(){const X=D.latest;if(!X||!X.show)return '';
+ const A=X.asset,short=String(X.side).toLowerCase().startsWith('s');
+ const sideZ=short?'空单':'多单',sideE=short?'short':'long';
+ const md=s=>MD(s),hm=s=>s.slice(11,16),mdt=s=>`${MD(s)} ${hm(s)}`;
+ const mde=s=>ME(s),mdte=s=>`${ME(s)} ${hm(s)}`;
+ const wan=v=>(Math.abs(v)>=1e4?`${(v/1e4).toFixed(1)} 万`:`${Math.round(v)}`)+' U';
+ const wanS=v=>(v<0?'−':'+')+wan(v);
+ const musd=v=>(Math.abs(v)>=1e6?`${(Math.abs(v)/1e6).toFixed(2)}M`:`${Math.round(Math.abs(v)/1e3)}k`)+' USDT';
+ const musdS=v=>(v<0?'−':'+')+musd(v);
+ const px=v=>v==null?'–':(+v).toFixed(2);
+ const up=X.move_pct>0, adv=short?up:!up;
+ const k=(l,v,s,c)=>`<div class="lt-k"><div class="l">${l}</div><div class="v ${c||''}">${v}</div><div class="s">${s||''}</div></div>`;
+ let lead,leadE,cards,body='',bodyE='';
+ const P=X.prev,AC=X.acct,MG=X.margin;
+ if(X.mode==='open'){
+  lead=`按订单记录推测，熬鹰在 ${mdt(X.first_order_sgt)}–${hm(X.last_order_sgt)}（UTC+8）分 ${X.n_orders} 笔开了一笔 ${A} ${sideZ}，约 ${fmt(Math.round(X.qty_est))} 个，推断均价约 ${px(X.avg_entry_est)}，名义约 ${wan(X.notional_est)}。截至 ${mdt(X.price_sgt)}，${A} 价格 ${px(X.price)}，比推断均价${up?'高':'低'} ${Math.abs(X.move_pct).toFixed(2)}%，按推断仓位估算浮${X.upnl_est<0?'亏':'盈'}约 <em>${wan(Math.abs(X.upnl_est))}</em>。`;
+  leadE=`Based on order records, 熬鹰 appears to have opened an ${A} ${sideE} in ${X.n_orders} orders between ${mdte(X.first_order_sgt)} and ${hm(X.last_order_sgt)} (UTC+8): about ${fmt(Math.round(X.qty_est))} units at an inferred average of ${px(X.avg_entry_est)}, roughly ${musd(X.notional_est)} notional. As of ${mdte(X.price_sgt)}, ${A} trades at ${px(X.price)}, ${Math.abs(X.move_pct).toFixed(2)}% ${up?'above':'below'} that average, an estimated unrealised ${X.upnl_est<0?'loss':'gain'} of about <em>${musd(X.upnl_est)}</em>.`;
+  const W=v=>T(wan(v),musd(v)),WS=v=>T(wanS(v),musdS(v));
+  cards=k(T(`推断持仓 · ${A} ${sideZ}`,`Inferred · ${A} ${sideE}`),T(`约 ${wan(X.notional_est)}`,`≈${musd(X.notional_est)}`),T(`${fmt(Math.round(X.qty_est))} 个 · ${X.n_orders} 笔开仓单`,`${fmt(Math.round(X.qty_est))} units · ${X.n_orders} opening orders`))
+   +k(T('推断均价 → 现价',`Inferred avg → price`),`${px(X.avg_entry_est)} → ${px(X.price)}`,T(`开仓后最高 ${px(X.extreme_since_open)}`,`high since entry ${px(X.extreme_since_open)}`))
+   +k(T(`价格相对推断均价`,`Price vs inferred avg`),`${up?'+':''}${X.move_pct.toFixed(2)}%`,T(adv?'对这笔仓位不利':'对这笔仓位有利',adv?'against the position':'in favour of the position'),adv?'dn':'up')
+   +k(T('估算浮盈浮亏','Estimated unrealised PnL'),X.upnl_est!=null?WS(X.upnl_est):'–',T('按推断数量 × 价差估算，未计手续费和资金费','inferred size × price gap; excl. fees and funding'),cls(X.upnl_est));
+  if(P){const c1=(P.closes||[])[0];
+   body+=`<p><b>${T('前一笔 '+A+'：','Previous '+A+' trade: ')}</b>${T(`${mdt(P.opened_sgt)} 开${P.side==='Short'?'空':'多'}，均价 ${px(P.avg_entry)}，名义约 ${wan(P.notional)}。${c1?`${mdt(c1.sgt)} 先平掉约一半（${fmt(Math.round(c1.qty))} 个，均价 ${px(c1.price)}）；`:''}剩余部分在 ${mdt(P.closed_sgt)} 前后平掉，平仓均价 ${px(P.avg_exit)}。这笔按币安已平仓记录合计 ${wanS(P.pnl)}。`,
+    `opened ${P.side.toLowerCase()} ${mdte(P.opened_sgt)}, average ${px(P.avg_entry)}, about ${musd(P.notional)} notional. ${c1?`About half (${fmt(Math.round(c1.qty))} units at ${px(c1.price)}) was closed at ${mdte(c1.sgt)}; `:''}the rest was closed around ${mdte(P.closed_sgt)}, average exit ${px(P.avg_exit)}. Binance's closed-position record shows ${musdS(P.pnl)} for this trade.`)}</p>`}
+  if(AC){const cs=X.closed_since_open||{n:0};
+   body+=`<p><b>${T('账户变化：','Account: ')}</b>${T(`开仓后${cs.n?`有 ${cs.n} 笔已平仓，合计 ${wanS(cs.pnl)}`:'没有新的已平仓'}。币安全周期累计盈亏（含未实现盈亏）从开仓前一日线 ${wan(AC.base)} 变为 ${mdt(AC.last_sgt)} 的 ${wan(AC.last)}，变化 ${wanS(AC.change)}。${MG?`带单账户保证金余额从 ${mdt(MG.base_sgt)} 的 ${wan(MG.base)} 变为 ${mdt(MG.last_sgt)} 的 ${wan(MG.last)}（${wanS(MG.change)}）。`:''}${cs.n?'':'这段回撤很可能主要来自这笔推断仓位的浮动盈亏，属于推断。'}`,
+    `${cs.n?`${cs.n} position(s) closed after the entry, totalling ${musdS(cs.pnl)}`:'no positions have closed since the entry'}. Binance's full-period cumulative PnL (including unrealised) moved from ${musd(AC.base)} on the daily point before the entry to ${musd(AC.last)} at ${mdte(AC.last_sgt)} (${musdS(AC.change)}). ${MG?`The lead account's margin balance went from ${musd(MG.base)} (${mdte(MG.base_sgt)}) to ${musd(MG.last)} (${mdte(MG.last_sgt)}), ${musdS(MG.change)}. `:''}${cs.n?'':'This drawdown most likely comes mainly from the unrealised PnL of the inferred position; that link is an inference.'}`)}</p>`}
+ } else {
+  lead=`${A} ${sideZ}已平仓：${mdt(X.opened_sgt)} 开仓，均价 ${px(X.avg_entry)}；${mdt(X.closed_sgt)} 平仓，均价 ${px(X.avg_exit)}，按币安已平仓记录 ${wanS(X.pnl)}。`;
+  leadE=`The ${A} ${sideE} is closed: opened ${mdte(X.opened_sgt)} at ${px(X.avg_entry)}, closed ${mdte(X.closed_sgt)} at ${px(X.avg_exit)}; Binance's closed-position record shows ${musdS(X.pnl)}.`;
+  const W=v=>T(wan(v),musd(v)),WS=v=>T(wanS(v),musdS(v));
+  cards=k(T(`${A} ${sideZ} 结果`,`${A} ${sideE} result`),WS(X.pnl),T(`名义约 ${wan(X.notional)} · 持仓 ${X.hold_h} 小时`,`≈${musd(X.notional)} notional · held ${X.hold_h}h`),cls(X.pnl))
+   +k(T('开仓均价 → 平仓均价','Avg entry → exit'),`${px(X.avg_entry)} → ${px(X.avg_exit)}`,T(`${mdt(X.opened_sgt)} → ${mdt(X.closed_sgt)}`,`${mdte(X.opened_sgt)} → ${mdte(X.closed_sgt)}`))
+   +(AC?k(T('全周期累计盈亏','Full-period cum. PnL'),W(AC.last),T(`开仓前 ${wan(AC.base)} · ${wanS(AC.change)}`,`before entry ${musd(AC.base)} · ${musdS(AC.change)}`)):'')
+   +(P?k(T('前一笔 '+A,'Previous '+A),WS(P.pnl),`${md(P.opened_sgt)} → ${md(P.closed_sgt)}`,cls(P.pnl)):'');
+ }
+ const posts=(X.posts||[]);
+ return `<section class="latest" id="latest"><div class="lt-head"><span class="lt-badge">${T('最新动态 · 当前重点','Latest · Current focus')}</span>${X.mode==='open'?`<span class="badge">${T('持仓为推断，非币安公开数据','position inferred, not published by Binance')}</span>`:`<span class="badge">${T('已平仓','closed')}</span>`}<span class="lt-upd mut">${T('数据截至 ','Data as of ')}${mdt(X.generated_sgt)} (UTC+8)</span></div>
+ <p class="lt-lead">${T(lead,leadE)}</p>
+ <div class="lt-grid">${cards}</div>
+ <div class="lt-body"><div class="lt-chartbox"><div id="ltChart" class="chart lt-chart"></div><div class="legend"><span><i class="dot" style="background:#f0b90b"></i>${T(X.mode==='open'?'推断均价线':'开仓均价线',X.mode==='open'?'inferred average entry':'average entry')}</span>${P?`<span>▲▼ ${T('前一笔开/平仓','previous trade open/close')}</span>`:''}<span>■ ${T('本笔开仓','this entry')}</span></div></div>
+ <div class="lt-txt">${body}${posts.length?`<div class="lt-posts"><b>${T('相关推文（按时间）','Related posts (chronological)')}</b>${posts.map(p=>`<a class="lt-post" href="${esc(p.url)}" target="_blank" rel="noopener"><span class="mut">${mdt(p.sgt)}</span> ${esc(p.text.replace(/https:\/\/t\.co\/\S+/g,'').replace(/\s+/g,' ').trim())}</a>`).join('')}</div>`:''}
+ <div class="legend">${T(`币安对非跟单者隐藏当前持仓，持仓数量和均价由开仓订单推算（订单截至 ${X.orders_until?mdt(X.orders_until):'–'} UTC+8）；价格取最新 1 小时 K 线收盘价。平仓后本板块会改为平仓结果，几天后自动撤下。`,`Binance hides live positions from non-copiers, so size and average entry are inferred from opening orders (orders up to ${X.orders_until?mdte(X.orders_until):'–'} UTC+8); the price is the latest 1h close. Once the position closes, this block shows the result and is removed automatically a few days later.`)}</div></div></div></section>`}
+function drawLatest(){const el=$('#ltChart');const X=D.latest;if(!el||!X||!X.show||!(X.bars||[]).length)return;
+ const c=baseChart(el);charts.push(c);
+ const s=c.addCandlestickSeries({upColor:'#16c784',downColor:'#ea3943',borderVisible:false,wickUpColor:'#16c784',wickDownColor:'#ea3943',priceFormat:{type:'price',precision:2,minMove:0.01}});
+ s.setData(X.bars.map(b=>({time:b[0]+SGT,open:b[1],high:b[2],low:b[3],close:b[4]})));
+ const H=3600,snap=t=>Math.floor((t+SGT)/H)*H,sec=s0=>Math.floor(ms_of_sgt(s0)/1000);
+ const short=String(X.side).toLowerCase().startsWith('s');const mk=[];
+ const P=X.prev;if(P){mk.push({time:snap(sec(P.opened_sgt)),position:P.side==='Short'?'aboveBar':'belowBar',color:'#8a94a8',shape:P.side==='Short'?'arrowDown':'arrowUp',text:T('前一笔开','prev open')});
+  const cls0=[...new Set((P.closes||[]).map(x=>snap(sec(x.sgt.slice(0,16)))))];cls0.forEach((t,i)=>mk.push({time:t,position:P.side==='Short'?'belowBar':'aboveBar',color:'#8a94a8',shape:'square',text:i===0?T('前一笔平','prev close'):''}))}
+ const t0=X.mode==='open'?X.first_order_sgt:X.opened_sgt;
+ mk.push({time:snap(sec(t0)),position:short?'aboveBar':'belowBar',color:short?'#ea3943':'#16c784',shape:short?'arrowDown':'arrowUp',text:T(X.mode==='open'?'本笔开仓（推断）':'本笔开仓','entry')});
+ if(X.mode==='closed')mk.push({time:snap(sec(X.closed_sgt)),position:'belowBar',color:X.pnl>=0?'#16c784':'#ea3943',shape:'square',text:T('平仓','close')});
+  mk.sort((a,b)=>a.time-b.time);s.setMarkers(mk);
+ const ref=X.mode==='open'?X.avg_entry_est:X.avg_entry;
+ if(ref)s.createPriceLine({price:ref,color:'#f0b90b',lineWidth:1,lineStyle:2,axisLabelVisible:true,title:T(X.mode==='open'?'推断均价':'开仓均价',X.mode==='open'?'inferred avg':'avg entry')});
+ c.timeScale().fitContent();setTimeout(()=>{try{c.timeScale().fitContent()}catch(e){}},120)}
+const ms_of_sgt=s=>Date.parse(s.replace(' ','T')+(s.length<=16?':00':'')+'+08:00');
 
 function bindAll(){
  $('#eqTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('#eqTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));drawEquity(b.dataset.k)});
