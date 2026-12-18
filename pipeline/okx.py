@@ -7,7 +7,7 @@ okx.json, marks it stale and exits 0 with a WARN line, so the Binance nightly up
 import json, os, re, sys, time, datetime as D, urllib.request, urllib.parse
 SD='/workspace/aoying/site-data'; RAW=f'{SD}/raw/okx'; OUT=f'{SD}/okx.json'
 UID='10D55B51A3A16F9D'; B='https://www.okx.com/priapi/v5/ecotrade/public/community/user'
-PAGE=f'https://www.okx.com/zh-hans/copy-trading/account/{UID}?tab=trade'
+PAGE=f'https://www.okx.com/zh-hans/copy-trading/account/{UID}'  # ?tab=trade now redirects (301) to /orbit, which lacks profile data
 SGT=D.timezone(D.timedelta(hours=8))
 sgt=lambda ms:D.datetime.fromtimestamp(int(ms)/1000,SGT).strftime('%Y-%m-%d %H:%M')
 now=lambda:D.datetime.now(SGT).strftime('%Y-%m-%d %H:%M')
