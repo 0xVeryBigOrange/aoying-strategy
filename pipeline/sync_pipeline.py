@@ -1,7 +1,7 @@
 """Mirror /workspace/aoying/scripts into site-repo/pipeline (no logs, local secrets or caches)."""
 import os,shutil,fnmatch
 S='/workspace/aoying/scripts'; D='/workspace/aoying/site-repo/pipeline'
-EX=['*.log','*.err','.env*','__pycache__','last_collect.json','README.md','*.pyc']
+EX=['.pipeline.lock','*.log','*.err','.env*','__pycache__','last_collect.json','README.md','*.pyc']
 os.makedirs(D,exist_ok=True)
 keep=set()
 for f in os.listdir(S):

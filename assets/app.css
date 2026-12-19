@@ -184,3 +184,9 @@ td.lm{white-space:normal}
 .cx-c .dws{font-size:12.5px;color:var(--mut);line-height:1.45}
 .cx-n{font-size:12px;line-height:1.55;margin-top:8px}
 @media (max-width:640px){.cx-grid{grid-template-columns:1fr}.cx-c .dwv{font-size:21px}}
+
+/* v9: live price indicator in the latest block */
+.lt-live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lt-live i{width:7px;height:7px;border-radius:50%;background:#16c784;box-shadow:0 0 0 0 rgba(22,199,132,.55);animation:ltpulse 2s infinite}
+@keyframes ltpulse{0%{box-shadow:0 0 0 0 rgba(22,199,132,.55)}70%{box-shadow:0 0 0 6px rgba(22,199,132,0)}100%{box-shadow:0 0 0 0 rgba(22,199,132,0)}}
+@media (prefers-reduced-motion:reduce){.lt-live i{animation:none}}

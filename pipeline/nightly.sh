@@ -5,6 +5,9 @@ cd /workspace/aoying/scripts
 LOG=/workspace/aoying/scripts/nightly.log
 exec > >(tee -a "$LOG") 2>&1
 echo "=== nightly $(date '+%F %T %Z') ==="
+# shared lock with hourly_latest.sh (never run both at once)
+exec 9>/workspace/aoying/scripts/.pipeline.lock
+flock -w 1800 9 || { echo "FAIL: pipeline lock busy for 30 min"; exit 1; }
 # proxy settings (KEY, HOST, PORT) live in .env.local, which is not committed
 [ -f /workspace/aoying/scripts/.env.local ] && . /workspace/aoying/scripts/.env.local
 : "${KEY:?set KEY in .env.local}" "${HOST:?set HOST in .env.local}"; PORT=${PORT:-1088}

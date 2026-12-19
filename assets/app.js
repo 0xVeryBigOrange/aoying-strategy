@@ -41,7 +41,7 @@ function render(){
   $('#app').innerHTML=hero(S)+overview(S)+fullSec()+profile(S)+indicators(S)+tradesSec()+sides(S)+postsx()+posts()+okxSec()+discloseSec();
   $('#footer').innerHTML=`<div>${T('由 大橙子 制作','Made by 大橙子')} · <a href="https://x.com/0xVeryBigOrange" target="_blank" rel="noopener">@0xVeryBigOrange</a> · <a href="https://github.com/0xVeryBigOrange/aoying-strategy" target="_blank" rel="noopener">GitHub</a></div>
    <div style="margin-top:6px">${T('数据截至 '+ASOF()+'（每晚自动更新），来自币安带单公开/非官方接口、币安合约公开K线、@thankUcrypto 公开推文。策略部分为统计推断，不是交易者本人公布的策略，不构成投资建议。与熬鹰本人及币安无关。','Data as of '+ASOF()+' (refreshed nightly) from Binance copy-trading public/unofficial endpoints, Binance futures public klines and @thankUcrypto public posts. The strategy is statistical inference, not the trader\'s published method, and not investment advice. Not affiliated with the trader or Binance.')}</div>`;
-  drawEquity('closed');drawCopier();drawFull();drawLatest();bindAll();
+  drawEquity('closed');drawCopier();drawFull();drawLatest();bindAll();liveStart();
 }
 
 function verdict(S){const st=S.stats,o=st.overall,sh=st.short,PT=D.posts_trades||{},c=(PT.state||{}).counts||{};
@@ -526,13 +526,14 @@ function latestSec(){const X=D.latest;if(!X||!X.show){const ok0=okxLatest();retu
  let lead,leadE,cards,body='',bodyE='';
  const P=X.prev,AC=X.acct,MG=X.margin;
  if(X.mode==='open'){
-  lead=`按订单记录推测，熬鹰在 ${mdt(X.first_order_sgt)}–${hm(X.last_order_sgt)}（UTC+8）分 ${X.n_orders} 笔开了一笔 ${A} ${sideZ}，约 ${fmt(Math.round(X.qty_est))} 个，推断均价约 ${px(X.avg_entry_est)}，名义约 ${wan(X.notional_est)}。截至 ${mdt(X.price_sgt)}，${A} 价格 ${px(X.price)}，比推断均价${up?'高':'低'} ${Math.abs(X.move_pct).toFixed(2)}%，按推断仓位估算浮${X.upnl_est<0?'亏':'盈'}约 <em>${wan(Math.abs(X.upnl_est))}</em>。`;
-  leadE=`Based on order records, 熬鹰 appears to have opened an ${A} ${sideE} in ${X.n_orders} orders between ${mdte(X.first_order_sgt)} and ${hm(X.last_order_sgt)} (UTC+8): about ${fmt(Math.round(X.qty_est))} units at an inferred average of ${px(X.avg_entry_est)}, roughly ${musd(X.notional_est)} notional. As of ${mdte(X.price_sgt)}, ${A} trades at ${px(X.price)}, ${Math.abs(X.move_pct).toFixed(2)}% ${up?'above':'below'} that average, an estimated unrealised ${X.upnl_est<0?'loss':'gain'} of about <em>${musd(X.upnl_est)}</em>.`;
+  const LP=(a,id)=>`<span data-lp="${id}">${a}</span>`;
+  lead=`按订单记录推测，熬鹰在 ${mdt(X.first_order_sgt)}–${hm(X.last_order_sgt)}（UTC+8）分 ${X.n_orders} 笔开了一笔 ${A} ${sideZ}，约 ${fmt(Math.round(X.qty_est))} 个，推断均价约 ${px(X.avg_entry_est)}，名义约 ${wan(X.notional_est)}。截至 ${LP(mdt(X.price_sgt),'asof')}，${A} 价格 ${LP(px(X.price),'px')}，比推断均价${LP(up?'高':'低','dir')} ${LP(Math.abs(X.move_pct).toFixed(2),'mv')}%，按推断仓位估算浮${LP(X.upnl_est<0?'亏':'盈','pl')}约 <em>${LP(wan(Math.abs(X.upnl_est)),'upnl')}</em>。`;
+  leadE=`Based on order records, 熬鹰 appears to have opened an ${A} ${sideE} in ${X.n_orders} orders between ${mdte(X.first_order_sgt)} and ${hm(X.last_order_sgt)} (UTC+8): about ${fmt(Math.round(X.qty_est))} units at an inferred average of ${px(X.avg_entry_est)}, roughly ${musd(X.notional_est)} notional. As of ${LP(mdte(X.price_sgt),'asof')}, ${A} trades at ${LP(px(X.price),'px')}, ${LP(Math.abs(X.move_pct).toFixed(2),'mv')}% ${LP(up?'above':'below','dir')} that average, an estimated unrealised ${LP(X.upnl_est<0?'loss':'gain','pl')} of about <em>${LP(musd(X.upnl_est),'upnl')}</em>.`;
   const W=v=>T(wan(v),musd(v)),WS=v=>T(wanS(v),musdS(v));
   cards=k(T(`推断持仓 · ${A} ${sideZ}`,`Inferred · ${A} ${sideE}`),T(`约 ${wan(X.notional_est)}`,`≈${musd(X.notional_est)}`),T(`${fmt(Math.round(X.qty_est))} 个 · ${X.n_orders} 笔开仓单`,`${fmt(Math.round(X.qty_est))} units · ${X.n_orders} opening orders`))
-   +k(T('推断均价 → 现价',`Inferred avg → price`),`${px(X.avg_entry_est)} → ${px(X.price)}`,T(`开仓后最高 ${px(X.extreme_since_open)}`,`high since entry ${px(X.extreme_since_open)}`))
-   +k(T(`价格相对推断均价`,`Price vs inferred avg`),`${up?'+':''}${X.move_pct.toFixed(2)}%`,T(adv?'对这笔仓位不利':'对这笔仓位有利',adv?'against the position':'in favour of the position'),adv?'dn':'up')
-   +k(T('估算浮盈浮亏','Estimated unrealised PnL'),X.upnl_est!=null?WS(X.upnl_est):'–',T('按推断数量 × 价差估算，未计手续费和资金费','inferred size × price gap; excl. fees and funding'),cls(X.upnl_est));
+   +k(T('推断均价 → 现价',`Inferred avg → price`),`${px(X.avg_entry_est)} → ${LP(px(X.price),'px')}`,short?T(`开仓后最高 ${LP(px(X.extreme_since_open),'ext')}`,`high since entry ${LP(px(X.extreme_since_open),'ext')}`):T(`开仓后最低 ${LP(px(X.extreme_since_open),'ext')}`,`low since entry ${LP(px(X.extreme_since_open),'ext')}`))
+   +k(T(`价格相对推断均价`,`Price vs inferred avg`),`${LP(`${up?'+':''}${X.move_pct.toFixed(2)}%`,'mvp')}`,LP(T(adv?'对这笔仓位不利':'对这笔仓位有利',adv?'against the position':'in favour of the position'),'advs'),adv?'dn':'up')
+   +k(T('估算浮盈浮亏','Estimated unrealised PnL'),X.upnl_est!=null?LP(WS(X.upnl_est),'upnls'):'–',T('按推断数量 × 价差估算，未计手续费和资金费','inferred size × price gap; excl. fees and funding'),cls(X.upnl_est));
   if(P){const c1=(P.closes||[])[0];
    body+=`<p><b>${T('前一笔 '+A+'：','Previous '+A+' trade: ')}</b>${T(`${mdt(P.opened_sgt)} 开${P.side==='Short'?'空':'多'}，均价 ${px(P.avg_entry)}，名义约 ${wan(P.notional)}。${c1?`${mdt(c1.sgt)} 先平掉约一半（${fmt(Math.round(c1.qty))} 个，均价 ${px(c1.price)}）；`:''}剩余部分在 ${mdt(P.closed_sgt)} 前后平掉，平仓均价 ${px(P.avg_exit)}。这笔按币安已平仓记录合计 ${wanS(P.pnl)}。`,
     `opened ${P.side.toLowerCase()} ${mdte(P.opened_sgt)}, average ${px(P.avg_entry)}, about ${musd(P.notional)} notional. ${c1?`About half (${fmt(Math.round(c1.qty))} units at ${px(c1.price)}) was closed at ${mdte(c1.sgt)}; `:''}the rest was closed around ${mdte(P.closed_sgt)}, average exit ${px(P.avg_exit)}. Binance's closed-position record shows ${musdS(P.pnl)} for this trade.`)}</p>`}
@@ -555,7 +556,60 @@ function latestSec(){const X=D.latest;if(!X||!X.show){const ok0=okxLatest();retu
  <div class="lt-grid">${cards}</div>${okxL}
  <div class="lt-body"><div class="lt-chartbox"><div id="ltChart" class="chart lt-chart"></div><div class="legend"><span><i class="dot" style="background:#f0b90b"></i>${T(X.mode==='open'?'推断均价线':'开仓均价线',X.mode==='open'?'inferred average entry':'average entry')}</span>${P?`<span>▲▼ ${T('前一笔开/平仓','previous trade open/close')}</span>`:''}<span>■ ${T('本笔开仓','this entry')}</span></div></div>
  <div class="lt-txt">${body}${posts.length?`<div class="lt-posts"><b>${T('相关推文（按时间）','Related posts (chronological)')}</b>${posts.map(p=>`<a class="lt-post" href="${esc(p.url)}" target="_blank" rel="noopener"><span class="mut">${mdt(p.sgt)}</span> ${esc(p.text.replace(/https:\/\/t\.co\/\S+/g,'').replace(/\s+/g,' ').trim())}</a>`).join('')}</div>`:''}
- <div class="legend">${T(`币安对非跟单者隐藏当前持仓，持仓数量和均价由开仓订单推算（订单截至 ${X.orders_until?mdt(X.orders_until):'–'} UTC+8）；价格取最新 1 小时 K 线收盘价。平仓后本板块会改为平仓结果，几天后自动撤下。`,`Binance hides live positions from non-copiers, so size and average entry are inferred from opening orders (orders up to ${X.orders_until?mdte(X.orders_until):'–'} UTC+8); the price is the latest 1h close. Once the position closes, this block shows the result and is removed automatically a few days later.`)}</div></div></div></section>`}
+ <div class="legend">${T(`币安对非跟单者隐藏当前持仓，持仓数量和均价由开仓订单推算（订单截至 ${X.orders_until?mdt(X.orders_until):'–'} UTC+8）；价格取最新 1 小时 K 线收盘价；页面打开后会直接读取币安公开行情，约每 30 秒刷新一次现价与估算浮盈浮亏（连不上时保留快照数据）。平仓后本板块会改为平仓结果，几天后自动撤下。`,`Binance hides live positions from non-copiers, so size and average entry are inferred from opening orders (orders up to ${X.orders_until?mdte(X.orders_until):'–'} UTC+8); the price is the latest 1h close; while the page is open it also reads Binance's public market data and refreshes the price and estimated unrealised PnL about every 30 seconds (the snapshot is kept if that feed is unavailable). Once the position closes, this block shows the result and is removed automatically a few days later.`)}</div></div></div></section>`}
+
+// ---- v9: live price & estimated unrealised PnL for the inferred open position (browser -> Binance public futures ticker, every 30s)
+const LIVE={timer:null,busy:false,last:null,fails:0};
+const LIVE_MS=30000;
+function liveActive(){const X=D.latest;return !!(X&&X.show&&X.mode==='open'&&X.symbol&&X.qty_est&&X.avg_entry_est)}
+function liveClock(ms){const d=new Date(ms+8*3600e3),p=n=>String(n).padStart(2,'0');return `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}`}
+function liveMD(ms,en){const d=new Date(ms+8*3600e3);const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return en?`${M[d.getUTCMonth()]} ${d.getUTCDate()} ${liveClock(ms).slice(0,5)}`:`${d.getUTCMonth()+1}/${d.getUTCDate()} ${liveClock(ms).slice(0,5)}`}
+function liveApply(){
+ if(!liveActive()||!LIVE.last)return;
+ const X=D.latest,sec=document.getElementById('latest');if(!sec)return;
+ const px=LIVE.last.price,ref=+X.avg_entry_est,q=+X.qty_est,short=String(X.side).toLowerCase().startsWith('s');
+ const move=Math.round((px/ref-1)*10000)/100, upnl=Math.round(short?q*(ref-px):q*(px-ref));
+ const up=move>0, adv=short?up:!up;
+ const wan=v=>(Math.abs(v)>=1e4?`${(Math.abs(v)/1e4).toFixed(1)} 万`:`${Math.abs(Math.round(v))}`)+' U';
+ const musd=v=>(Math.abs(v)>=1e6?`${(Math.abs(v)/1e6).toFixed(2)}M`:`${Math.round(Math.abs(v)/1e3)}k`)+' USDT';
+ const wanS=v=>(v<0?'−':'+')+wan(v), musdS=v=>(v<0?'−':'+')+musd(v);
+ const f2=v=>(+v).toFixed(2);
+ const set=(id,txt,root)=>{root.querySelectorAll(`[data-lp="${id}"]`).forEach(e=>{if(e.textContent!==txt)e.textContent=txt})};
+ const lead=sec.querySelector('.lt-lead')||sec, grid=sec.querySelector('.lt-grid')||sec;
+ set('asof',liveMD(LIVE.last.ms,LANG==='en'),lead); set('px',f2(px),lead); set('dir',T(up?'高':'低',up?'above':'below'),lead);
+ set('mv',Math.abs(move).toFixed(2),lead); set('pl',T(upnl<0?'亏':'盈',upnl<0?'loss':'gain'),lead); set('upnl',T(wan(Math.abs(upnl)),musd(upnl)),lead);
+ set('px',f2(px),grid); set('mvp',`${up?'+':''}${move.toFixed(2)}%`,grid);
+ set('advs',T(adv?'对这笔仓位不利':'对这笔仓位有利',adv?'against the position':'in favour of the position'),grid);
+ set('upnls',T(wanS(upnl),musdS(upnl)),grid);
+ grid.querySelectorAll('[data-lp="mvp"]').forEach(e=>{const c=e.closest('.lt-k');if(c){const v=c.querySelector('.v');v.classList.remove('up','dn');v.classList.add(adv?'dn':'up')}});
+ grid.querySelectorAll('[data-lp="upnls"]').forEach(e=>{const c=e.closest('.lt-k');if(c){const v=c.querySelector('.v');v.classList.remove('up','dn');if(cls(upnl))v.classList.add(cls(upnl))}});
+ const ext=X.extreme_since_open!=null?+X.extreme_since_open:null;
+ if(ext!=null){const nx=short?Math.max(ext,px):Math.min(ext,px);set('ext',f2(nx),grid)}
+ let ind=sec.querySelector('.lt-live');const head=sec.querySelector('.lt-head');
+ if(!ind&&head){ind=document.createElement('span');ind.className='lt-live';head.insertBefore(ind,head.querySelector('.lt-upd'))}
+ if(ind)ind.innerHTML=`<i></i>${T('实时','Live')} ${liveClock(LIVE.last.ms)} (UTC+8)`;
+}
+async function liveFetch(){
+ if(!liveActive()||LIVE.busy||document.visibilityState!=='visible')return;
+ LIVE.busy=true;const sym=encodeURIComponent(D.latest.symbol);const ctl=typeof AbortController!=='undefined'?new AbortController():null;
+ const to=ctl?setTimeout(()=>ctl.abort(),8000):null;
+ try{
+  let px=null;
+  for(const u of [`https://fapi.binance.com/fapi/v1/ticker/price?symbol=${sym}`,`https://www.binance.com/fapi/v1/ticker/price?symbol=${sym}`]){
+   try{const r=await fetch(u,{signal:ctl?ctl.signal:undefined,cache:'no-store'});if(!r.ok)continue;const j=await r.json();const v=parseFloat(j&&j.price);if(v>0){px=v;break}}catch(e){if(ctl&&ctl.signal.aborted)break}
+  }
+  if(px){LIVE.last={price:px,ms:Date.now()};LIVE.fails=0;liveApply()}else LIVE.fails++;
+ }catch(e){LIVE.fails++}
+ finally{if(to)clearTimeout(to);LIVE.busy=false}
+}
+function liveStart(){
+ if(LIVE.timer){clearInterval(LIVE.timer);LIVE.timer=null}
+ if(!liveActive())return;
+ liveApply();
+ liveFetch();
+ LIVE.timer=setInterval(liveFetch,LIVE_MS);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&liveActive())liveFetch()});
 function drawLatest(){const el=$('#ltChart');const X=D.latest;if(!el||!X||!X.show||!(X.bars||[]).length)return;
  const c=baseChart(el);charts.push(c);
  const s=c.addCandlestickSeries({upColor:'#16c784',downColor:'#ea3943',borderVisible:false,wickUpColor:'#16c784',wickDownColor:'#ea3943',priceFormat:{type:'price',precision:2,minMove:0.01}});
