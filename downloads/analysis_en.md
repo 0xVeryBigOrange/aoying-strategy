@@ -1,14 +1,14 @@
 # 熬鹰资本 (Binance lead portfolio 5075281354358777856): strategy deep dive
 
-> Generated 2026-12-25 02:56 (Singapore time, UTC+8). Sources: Binance copy-trading public endpoints (unofficial, may change), Binance USDⓈ-M public klines, and the trader's own public posts on X (@thankUcrypto). **Everything about which indicators he uses is statistical inference from his fills, not a strategy he has published. Not investment advice.**
+> Generated 2026-12-25 22:12 (Singapore time, UTC+8). Sources: Binance copy-trading public endpoints (unofficial, may change), Binance USDⓈ-M public klines, and the trader's own public posts on X (@thankUcrypto). **Everything about which indicators he uses is statistical inference from his fills, not a strategy he has published. Not investment advice.**
 
 > **TL;DR:** Event-driven, unafraid to short, quick to press winners: 熬鹰's 124 live trades (Jul 31–Dec 25) netted 0.94M USDT, with a 70% win rate on shorts and one big ETH short capturing 100% of the profit (about 39% of the ~2.43M full-period total since Jun 3). His core skill: sizing up and holding on when a big move comes. (68% of his 174 adds were made while in profit; median hold 16.14h, shorts 23.61h)
 
 ## 1. Key findings
 
 1. **He is not a pure indicator trader. He trades events and narratives, then uses charts to confirm.** In his own words on X: "I don't trust candles alone, but I use them to judge market structure and fuzzy sentiment" and "I'm chasing a specific pattern over a period, maybe what different assets have in common, maybe an event, maybe a structure." The data agrees: his entries cluster at volume bursts and breakouts, which is what news shocks look like. They do not cluster at slow signals such as moving-average crosses.
-2. **The entry trigger is minute-level (1m/5m), but positions are held for hours to days.** Indicator states at entry differ most from a random baseline on 1m and 5m (mean |z| 1m=4.248, 5m=3.708, against 1h=2.22, 4h=1.686, 1d=1.362). Median hold is 16.14h; he says his average is 23h.
-3. **The most likely entry pattern: the 1h/4h chart reaches an extreme, then he enters when a 1m/5m volume breakout fires in the direction of his trade.** 39.3% of entries came with 1h/4h at an extreme against the trade (RSI overbought/oversold, outside the opposite Bollinger band, or a break of the opposite 20-bar extreme). The random baseline is 24.0%. Those trades won 77.1% of the time and made about 1,608,301 USDT of the 942,855 USDT total.
+2. **The entry trigger is minute-level (1m/5m), but positions are held for hours to days.** Indicator states at entry differ most from a random baseline on 1m and 5m (mean |z| 1m=4.251, 5m=3.734, against 1h=2.206, 4h=1.677, 1d=1.364). Median hold is 16.14h; he says his average is 23h.
+3. **The most likely entry pattern: the 1h/4h chart reaches an extreme, then he enters when a 1m/5m volume breakout fires in the direction of his trade.** 39.3% of entries came with 1h/4h at an extreme against the trade (RSI overbought/oversold, outside the opposite Bollinger band, or a break of the opposite 20-bar extreme). The random baseline is 23.1%. Those trades won 77.1% of the time and made about 1,608,301 USDT of the 942,855 USDT total.
 4. **He does not follow the higher-timeframe trend.** Entries with 4h moving averages and the daily MA120 aligned with the trade are slightly *less* common than at random (lift ≈ 0.9). He mentions the daily MA120 on X, but as context for market structure, not as an entry signal.
 5. **His shorts are far stronger than his longs.** Shorts: 53 trades, 69.8% win rate, 731,560 USDT. Longs: 71 trades, 59.2% win rate, 211,295 USDT. **Profit is very concentrated.** The single best trade (ETH short, Nov 5) is 99.9% of total PnL. Without the top 3 trades, the rest add up to only -514,870 USDT.
 6. **Stops are discretionary, with no fixed percentage.** On losing trades the median adverse price move is -1.534%, but the worst 10% lose more than -6.633%. Almost every close is a MARKET order, and no conditional stop orders appear. He has posted about cutting losers by hand (e.g. MU stopped at 805, ETH stopped before an 8% squeeze).
@@ -18,12 +18,12 @@
 
 | Dataset | Rows | Range | Note |
 |---|---|---|---|
-| Closed positions | 124 | 2026-07-31 → 2026-12-25 | All the endpoint returns. Binance's 180D stats count 170 positions. Per Binance's daily curve, about 1.47M USDT (61% of the cumulative total) was earned before 2026-07-31, with no per-trade detail |
+| Closed positions | 124 | 2026-07-31 → 2026-12-25 | All the endpoint returns. Binance's 180D stats count 171 positions. Per Binance's daily curve, about 1.47M USDT (61% of the cumulative total) was earned before 2026-07-31, with no per-trade detail |
 | Orders | 2373 | 2026-10-01 → 2026-12-25 | Endpoint keeps about 60 days |
-| Fills | 41226 | 2026-11-21 → 2026-12-24 | Endpoint reports 76,539 but hard-caps at 6,000 (about the last 7 days); time filters are ignored; accumulated nightly |
+| Fills | 42955 | 2026-11-21 → 2026-12-25 | Endpoint reports 78,268 but hard-caps at 6,000 (about the last 7 days); time filters are ignored; accumulated nightly |
 | Transfers | 19 | 2026-06-03 → 2026-12-19 | complete |
-| Daily ROI/PnL | 205×2 | 2026-06-03 → 2026-12-24 | complete; the AUM/MDD daily endpoints actually return PnL and are not used |
-| X posts | 1094 | 2026-06-01 → 2026-12-19 | full-archive search: every original post and reply (edited re-posts deduplicated); 408 hand-labelled |
+| Daily ROI/PnL | 206×2 | 2026-06-03 → 2026-12-25 | complete; the AUM/MDD daily endpoints actually return PnL and are not used |
+| X posts | 1100 | 2026-06-01 → 2026-12-25 | full-archive search: every original post and reply (edited re-posts deduplicated); 410 hand-labelled |
 | Klines | 25 symbols × 1m/5m/15m/1h/4h/1d | covers every entry and exit | 1m only for the window 16h before to 8h after each timestamp |
 
 **Not obtainable:** current open positions (he hides them from non-copiers); position detail before Jul 31; his 9 closed older lead portfolios (no public endpoint lists their IDs, and every guessed path returned 404); fills beyond the 6,000 cap. The third-party site trade-replayer.com has 55 position segments from Sep 2 to Nov 18, mostly paywalled. I did not use its data, only checked public conclusions against it (e.g. the ETH short of about +942k USDT).
@@ -32,12 +32,12 @@
 
 | Window | ROI | PnL USDT | Max DD | Win rate | Positions | Copier PnL USDT |
 |---|---|---|---|---|---|---|
-| 7D | 27.1% | 321,894 | 34.8% | 50.0% | 4 | 1,332,552 |
-| 30D | -23.0% | -451,880 | 72.8% | 57.9% | 19 | -2,335,486 |
-| 90D | 57.1% | 548,601 | 72.8% | 69.5% | 59 | 4,816,278 |
-| 180D | 604.7% | 2,084,285 | 54.0% | 65.9% | 170 | 9,575,860 |
+| 7D | 71.8% | 632,674 | 0.0% | 100.0% | 3 | 2,265,749 |
+| 30D | -24.6% | -494,659 | 72.8% | 63.2% | 19 | -2,382,001 |
+| 90D | 57.7% | 553,832 | 72.8% | 71.2% | 59 | 4,750,355 |
+| 180D | 665.3% | 2,116,133 | 54.0% | 66.7% | 171 | 9,488,926 |
 
-Binance's 180D ROI of 605% is inflated by the tiny starting balance (10k USDT on Jun 3, plus a 20k deposit the same day) and the large deposits and withdrawals that followed. Absolute PnL is more meaningful.
+Binance's 180D ROI of 665% is inflated by the tiny starting balance (10k USDT on Jun 3, plus a 20k deposit the same day) and the large deposits and withdrawals that followed. Absolute PnL is more meaningful.
 
 ### By side
 
@@ -113,7 +113,7 @@ Leverage settings: {'1.0': 5, '2.0': 29, '3.0': 18, '4.0': 7, '5.0': 28, '6.0': 
 
 Among the 57 positions with order detail (October onward), open orders per position: {'2': 14, '9': 1, '3': 8, '7': 2, '10': 2, '5': 7, '4': 8, '1': 8, '8': 4, '17': 1, '6': 2}; close orders per position: {'1': 24, '5': 7, '4': 2, '2': 12, '12': 1, '7': 2, '3': 6, '1983': 1, '16': 1, '6': 1}. Of 174 add-on orders, 68.4% came after price had already moved his way (median +0.196%). **He pyramids into winners rather than averaging down**, which matches his "never martingale" claim. Order types: opens MARKET 174 / LIMIT 57; closes MARKET 151 / LIMIT 1991. Mostly market orders.
 
-Fills (about the last week): 41226 fills group into 93 bursts with a median of 204.0 fills each, mostly within one second. That means **one large market order sweeping the book**, not time-sliced execution. (On Nov 28 he mentioned using a "bot shorting in time slices" on WLFI, but that was not on this lead account.) The account carries the API_KEY_TRADE tag. Fee rates are 2.5 bps on crypto and 1.25 bps on stock perps, fixed by symbol, so maker/taker share cannot be inferred.
+Fills (about the last week): 42955 fills group into 94 bursts with a median of 213.5 fills each, mostly within one second. That means **one large market order sweeping the book**, not time-sliced execution. (On Nov 28 he mentioned using a "bot shorting in time slices" on WLFI, but that was not on this lead account.) The account carries the API_KEY_TRADE tag. Fee rates are 2.5 bps on crypto and 1.25 bps on stock perps, fixed by symbol, so maker/taker share cannot be inferred.
 
 ### Stops and exits
 
@@ -127,12 +127,12 @@ Adverse price move on losers: 10% -6.633%, 25% -3.469%, median -1.534%, 75% -0.5
 
 | Timeframe | Mean abs(z) | Conditions with abs(z)≥2 | Tests |
 |---|---|---|---|
-| 1m | 4.248 | 15 | 20 |
-| 5m | 3.708 | 14 | 20 |
-| 15m | 2.647 | 9 | 20 |
-| 1h | 2.22 | 8 | 20 |
-| 4h | 1.686 | 7 | 20 |
-| 1d | 1.362 | 5 | 19 |
+| 1m | 4.251 | 15 | 20 |
+| 5m | 3.734 | 14 | 20 |
+| 15m | 2.631 | 9 | 20 |
+| 1h | 2.206 | 8 | 20 |
+| 4h | 1.677 | 7 | 20 |
+| 1d | 1.364 | 5 | 19 |
 
 Entries look most unusual on 1m and 5m, and closer to random the higher the timeframe. **He times orders from the minute-level tape and candles.** 15m and 1h carry moderate signal; on 4h and 1d the signal shows up mainly in the against-the-trade-extreme conditions.
 
@@ -141,28 +141,28 @@ Entries look most unusual on 1m and 5m, and closer to random the higher the time
 | TF | Condition | At entry | Baseline | Lift | z | Win rate when true |
 |---|---|---|---|---|---|---|
 | 1m | RSI extreme in trade direction (chasing: >70 long / <30 short) | 25.0% | 5.1% | 4.882 | 10.04 | 51.6% |
-| 5m | Close beyond Bollinger band in trade direction | 22.6% | 5.4% | 4.158 | 8.43 | 53.6% |
+| 5m | Close beyond Bollinger band in trade direction | 22.6% | 5.3% | 4.242 | 8.56 | 53.6% |
 | 1m | Close beyond Bollinger band in trade direction | 21.8% | 5.2% | 4.186 | 8.31 | 51.9% |
-| 5m | RSI extreme in trade direction (chasing: >70 long / <30 short) | 17.7% | 3.9% | 4.536 | 7.94 | 59.1% |
-| 5m | Breakout of prior 20-bar high/low in trade direction | 31.4% | 10.4% | 3.019 | 7.67 | 61.5% |
-| 15m | Close beyond Bollinger band in trade direction | 19.4% | 4.9% | 3.967 | 7.48 | 70.8% |
+| 5m | RSI extreme in trade direction (chasing: >70 long / <30 short) | 17.7% | 3.9% | 4.567 | 7.99 | 59.1% |
+| 5m | Breakout of prior 20-bar high/low in trade direction | 31.4% | 10.3% | 3.047 | 7.73 | 61.5% |
+| 15m | Close beyond Bollinger band in trade direction | 19.4% | 4.9% | 3.989 | 7.52 | 70.8% |
 | 1m | Breakout of prior 20-bar high/low in trade direction | 29.8% | 10.4% | 2.879 | 7.12 | 54.1% |
-| 5m | Bar range > 1.5x ATR | 34.7% | 13.5% | 2.577 | 6.93 | 58.1% |
-| 15m | Volume > 2x 20-bar average | 29.8% | 10.7% | 2.803 | 6.93 | 62.2% |
-| 1h | Volume > 2x 20-bar average | 33.9% | 13.4% | 2.535 | 6.71 | 59.5% |
-| 15m | RSI extreme in trade direction (chasing: >70 long / <30 short) | 16.1% | 4.5% | 3.614 | 6.29 | 70.0% |
-| 1h | RSI extreme against trade (fading: <30 long / >70 short) | 18.6% | 5.6% | 3.325 | 6.29 | 73.9% |
-| 15m | Breakout of prior 20-bar high/low in trade direction | 24.2% | 9.0% | 2.691 | 5.92 | 63.3% |
-| 1m | RSI on trade side of 50 | 75.8% | 50.2% | 1.511 | 5.71 | 64.9% |
+| 5m | Bar range > 1.5x ATR | 34.7% | 13.5% | 2.562 | 6.88 | 58.1% |
+| 15m | Volume > 2x 20-bar average | 29.8% | 10.8% | 2.772 | 6.85 | 62.2% |
+| 1h | Volume > 2x 20-bar average | 33.9% | 13.4% | 2.53 | 6.7 | 59.5% |
+| 15m | RSI extreme in trade direction (chasing: >70 long / <30 short) | 16.1% | 4.5% | 3.593 | 6.26 | 70.0% |
+| 1h | RSI extreme against trade (fading: <30 long / >70 short) | 18.6% | 5.7% | 3.27 | 6.2 | 73.9% |
+| 15m | Breakout of prior 20-bar high/low in trade direction | 24.2% | 9.0% | 2.679 | 5.89 | 63.3% |
+| 1m | RSI on trade side of 50 | 75.8% | 50.3% | 1.506 | 5.68 | 64.9% |
 
 ### Conditions well below baseline
 
 | TF | Condition | At entry | Baseline | z |
 |---|---|---|---|---|
 | 1m | Prior 24-bar return against trade direction (contrarian) | 29.8% | 49.4% | -4.35 |
-| 5m | Prior 24-bar return against trade direction (contrarian) | 31.4% | 50.1% | -4.15 |
-| 1m | Entry in favourable quartile of last-24-bar range (long near low / short near high) | 12.1% | 26.2% | -3.58 |
-| 1d | Price on trade side of EMA200 | 36.1% | 50.6% | -3.22 |
+| 5m | Prior 24-bar return against trade direction (contrarian) | 31.4% | 50.1% | -4.16 |
+| 1m | Entry in favourable quartile of last-24-bar range (long near low / short near high) | 12.1% | 26.1% | -3.54 |
+| 1d | Price on trade side of EMA200 | 36.1% | 50.7% | -3.23 |
 
 ### Price path around entry (direction-aligned, median)
 
@@ -171,10 +171,10 @@ Entries look most unusual on 1m and 5m, and closer to random the higher the time
 | 5m | 0.144 | 72.6% | 0.0 | 0.318 | 79.8% | 0.0 |
 | 15m | 0.238 | 71.0% | 0.004 | 0.263 | 75.8% | 0.0 |
 | 1h | 0.545 | 71.8% | 0.006 | 0.282 | 65.3% | 0.005 |
-| 4h | 0.449 | 62.9% | 0.013 | 0.387 | 60.5% | -0.02 |
-| 12h | 0.251 | 51.6% | -0.037 | 0.659 | 58.1% | -0.042 |
-| 24h | 0.479 | 54.0% | -0.016 | 0.75 | 60.5% | -0.058 |
-| 72h | -0.067 | 49.2% | -0.207 | 0.205 | 50.8% | -0.277 |
+| 4h | 0.449 | 62.9% | 0.009 | 0.387 | 60.5% | -0.02 |
+| 12h | 0.251 | 51.6% | -0.028 | 0.659 | 58.1% | -0.043 |
+| 24h | 0.479 | 54.0% | -0.008 | 0.75 | 60.5% | -0.061 |
+| 72h | -0.067 | 49.2% | -0.194 | 0.205 | 50.8% | -0.274 |
 
 Reading: in the 5 minutes to 1 hour before entry, price had already moved his way (72% of entries, median about +0.55% over 1h). **He waits for the move to start and then chases it**; he does not pre-position. He says so himself: "chased only after a 2%+ bounce", "chased a bit at the launch". In the 5 minutes after entry, 78% of trades kept moving his way. Part of that is likely market impact from his own orders and from copy capital (1,000 copiers, about 7.6M USDT, plus many third-party signal mirrors). As he notes himself, "my opens and closes only move the minute-level chart", so this number is not all skill.
 
@@ -182,14 +182,14 @@ Reading: in the 5 minutes to 1 hour before entry, price had already moved his wa
 
 | Hypothesis | Definition | At entry | Baseline | Lift | z | Win rate when true | PnL when true |
 |---|---|---|---|---|---|---|---|
-| lowtf_momentum_breakout | 1m/5m momentum breakout (BB band, 20-bar high/low, RSI extreme) in trade direction | 53.3% | 21.9% | 2.43 | 8.38 | 61.5% | 927,538 |
-| htf_exhaustion_plus_lowtf_trigger | HTF exhaustion against + LTF momentum trigger together | 15.6% | 4.0% | 3.92 | 6.56 | 78.9% | 1,020,121 |
+| lowtf_momentum_breakout | 1m/5m momentum breakout (BB band, 20-bar high/low, RSI extreme) in trade direction | 53.3% | 21.6% | 2.46 | 8.5 | 61.5% | 927,538 |
+| htf_exhaustion_plus_lowtf_trigger | HTF exhaustion against + LTF momentum trigger together | 15.6% | 3.9% | 4.04 | 6.73 | 78.9% | 1,020,121 |
 | volume_burst | Volume >2x on 5m, 15m or 1h | 57.4% | 31.8% | 1.8 | 6.07 | 58.6% | 275,183 |
-| htf_exhaustion_fade | 1h/4h at an extreme against the trade (RSI, Bollinger, 20-bar extreme) | 39.3% | 24.0% | 1.64 | 3.96 | 77.1% | 1,608,301 |
-| macd_cross_15m_1h | MACD cross within 3 bars on 15m or 1h | 30.3% | 21.2% | 1.43 | 2.45 | 54.1% | -161,321 |
-| ema_cross_15m_1h | EMA9/21 cross within 3 bars on 15m or 1h | 16.4% | 12.6% | 1.3 | 1.25 | 70.0% | 218,286 |
-| htf_trend_aligned | 4h EMA9/21 + EMA50 aligned and daily MA120 aligned (trend following) | 24.6% | 30.0% | 0.82 | -1.31 | 63.3% | 362,647 |
-| daily_ma120_side | Price on trade side of daily MA120 | 36.9% | 45.5% | 0.81 | -1.9 | 62.2% | 448,974 |
+| htf_exhaustion_fade | 1h/4h at an extreme against the trade (RSI, Bollinger, 20-bar extreme) | 39.3% | 23.1% | 1.7 | 4.26 | 77.1% | 1,608,301 |
+| macd_cross_15m_1h | MACD cross within 3 bars on 15m or 1h | 30.3% | 20.9% | 1.45 | 2.55 | 54.1% | -161,321 |
+| ema_cross_15m_1h | EMA9/21 cross within 3 bars on 15m or 1h | 16.4% | 12.7% | 1.29 | 1.24 | 70.0% | 218,286 |
+| htf_trend_aligned | 4h EMA9/21 + EMA50 aligned and daily MA120 aligned (trend following) | 24.6% | 29.4% | 0.84 | -1.16 | 63.3% | 362,647 |
+| daily_ma120_side | Price on trade side of daily MA120 | 36.9% | 45.0% | 0.82 | -1.81 | 62.2% | 448,974 |
 
 ## 6. Ranked strategy hypotheses (inference, by confidence)
 
@@ -212,7 +212,7 @@ Reading: in the 5 minutes to 1 hour before entry, price had already moved his wa
 
 ## 8. Posts × Trades: how he shares his trading (statistical observation)
 
-**Data:** every original post and reply since Jun 1 (1094 posts), 408 hand-labelled as position disclosure / directional call / macro / follower-impact. 212 directional posts that name a symbol he traded give 284 post × symbol pairs, each aligned with his position at that moment.
+**Data:** every original post and reply since Jun 1 (1100 posts), 410 hand-labelled as position disclosure / directional call / macro / follower-impact. 212 directional posts that name a symbol he traded give 284 post × symbol pairs, each aligned with his position at that moment.
 
 **1. His posts mostly share the thinking behind positions he already holds; they are commentary, not trade signals (high confidence).** 82 of 284 pairs were shared while he held a same-direction position, usually once the idea had started to play out (median ≈ 6.3h after entry). His 183 views shared without a position were followed by no measurable price change.
 
@@ -220,15 +220,15 @@ Reading: in the 5 minutes to 1 hour before entry, price had already moved his wa
 
 **3. A small 15–30 min continuation after in-position posts that fades by 1–4h (medium-low).** +15m +0.21% vs +0.02% (z 2.88), +30m +0.24% vs +0.03% (z 2.32), +1h -0.16% vs +0.05% (z -1.67), +4h -0.21% vs +0.10% (z -1.28). Against a momentum-matched baseline (random times that also had a prior-1h move the same way): +15m +0.21% vs -0.00% (z 2.13), +30m +0.36% vs -0.03% (z 3.23), +1h +0.20% vs -0.11% (z 1.73). Calls with no position: +15m +0.06% vs +0.00% (z 1.7), no effect. Taker buy/sell share after posts does not change significantly.
 
-**4. Scale has a footprint: 1,000 copiers fill alongside him, most visibly on tokenised US stocks outside US hours (medium-high).** Opens: +1m +0.08% vs -0.00% (z 9.39). TradFi tokens off-hours: opens +1m +0.12% vs -0.01% (z 5.64) but +1h -0.37% vs -0.18% (z -0.95); closes +15m -0.35% vs -0.02% (z -5.23), i.e. the brief impact of copiers closing alongside him fades. No such effect in regular US hours (opens +1m -0.03% vs -0.02% (z -0.43)). This is the natural footprint of large-scale copy trading in thin books; he has discussed it openly and adjusted how he shares positions (see quotes).
+**4. Scale has a footprint: 1,000 copiers fill alongside him, most visibly on tokenised US stocks outside US hours (medium-high).** Opens: +1m +0.08% vs -0.00% (z 9.19). TradFi tokens off-hours: opens +1m +0.12% vs +0.00% (z 4.21) but +1h -0.37% vs -0.05% (z -1.96); closes +15m -0.35% vs +0.02% (z -5.51), i.e. the brief impact of copiers closing alongside him fades. No such effect in regular US hours (opens +1m -0.03% vs -0.00% (z -0.92)). This is the natural footprint of large-scale copy trading in thin books; he has discussed it openly and adjusted how he shares positions (see quotes).
 
-**5. He enters with momentum and exits with discipline on pullbacks (medium-high).** In the 5 min before opens, price already moved his way +0.42% vs -0.01% (z 17.38); before closes, price moved in the closing direction (against his position) +0.03% vs -0.01% (z 6.45). Positions with an in-hold post: last hour before exit median -1.10%, next hour after close +0.36% still his way, reversal only 21.7% (vs 42.3% without a post).
+**5. He enters with momentum and exits with discipline on pullbacks (medium-high).** In the 5 min before opens, price already moved his way +0.42% vs -0.01% (z 18.03); before closes, price moved in the closing direction (against his position) +0.03% vs -0.01% (z 6.18). Positions with an in-hold post: last hour before exit median -1.10%, next hour after close +0.36% still his way, reversal only 21.7% (vs 42.3% without a post).
 
 **6. The trades he chooses to share tend to be the big swings he holds with conviction (high).** 46 positions with an in-hold post: win 78.3%, 1,315,503 USDT, median hold 24.5h. 78 without: win 55.1%, -372,648 USDT. He tends to share once an idea is confirmed and he plans to hold; that reflects his skill at catching and holding big swings.
 
 **7. Macro events: he trades them, but they are not his edge (low, small samples).** 35 trades opened within 24h of an event: win 54.3%, -1,330,829 USDT; the other 89: win 67.4%, 2,273,685 USDT. CPI 9 trades, win 77.8% (-15,913); NFP 14, win 35.7% (-450,600); FOMC 4 (-407,376). 77 macro posts.
 
-**8. Copier scale:** 1000/1000 copiers (full), 2091 ever, 114901 mock copiers, copy AUM ≈ 4,287,974 USDT = 2.8× his 1,513,857 margin. Binance's AUM chart endpoint actually returns PnL, so 'do posts bring in copier money?' cannot be tested yet; the nightly job now logs a daily snapshot.
+**8. Copier scale:** 1000/1000 copiers (full), 2091 ever, 115228 mock copiers, copy AUM ≈ 4,267,827 USDT = 2.8× his 1,513,857 margin. Binance's AUM chart endpoint actually returns PnL, so 'do posts bring in copier money?' cannot be tested yet; the nightly job now logs a daily snapshot.
 
 **9. Dec 6–7 update (from his own posts):** after the weekend sell-off he bought the BTC dip near 44k and posted his staged take-profit levels (47.5k–51.9k) plus his reasoning for a ~48,700 target (the BlackRock spot ETF's Friday close). On the copy account, the ETH and BTC longs from that window closed at +82.6k and +95.8k USDT. He says most of his recent short-term profit (e.g. ~4M on Dec 5) was made on his own accounts, since the copy account's size does not suit short-term trading, and that the copy account may be closed later, with his fan group closing too. These are his public statements; check the Binance page for any change to the copy account.
 
@@ -239,11 +239,11 @@ Reading: in the 5 minutes to 1 hour before entry, price had already moved his wa
 
 ## 9. Full period, risk and costs
 
-- **Full period (Binance daily, 2026-06-03 → 2026-12-24):** 2,426,128 U in total; 1,439,767 U (59%) came before 2026-07-31, a period with no per-trade detail. The ETH short is 39% of the full period and 100% of the per-trade window; without it the full period is still 1,484,149 U.
-- **By month:** Jun +221k / Jul +1,251k / Aug +249k / Sep +239k / Oct +257k / Nov +638k / Dec -429k. Full-period max drawdown -1,539,989 U (2026-12-09 → 2026-12-19).
-- **Risk (per trade):** max drawdown -1,043,380 U; longest losing streak 6, winning streak 12; payoff 0.759, profit factor 1.332; median hold winners 18.1h / losers 13.2h; after losses over 50k U the next trade's notional is a median 99% of the losing one (11 cases). Annualised Sharpe estimated from Binance's daily ROI: full period 3.45, pre-Jul 31 6.24, post 1.54 (Binance shows 1.77).
+- **Full period (Binance daily, 2026-06-03 → 2026-12-25):** 2,431,359 U in total; 1,439,767 U (59%) came before 2026-07-31, a period with no per-trade detail. The ETH short is 39% of the full period and 100% of the per-trade window; without it the full period is still 1,489,380 U.
+- **By month:** Jun +221k / Jul +1,251k / Aug +249k / Sep +239k / Oct +257k / Nov +638k / Dec -424k. Full-period max drawdown -1,539,989 U (2026-12-09 → 2026-12-19).
+- **Risk (per trade):** max drawdown -1,043,380 U; longest losing streak 6, winning streak 12; payoff 0.759, profit factor 1.332; median hold winners 18.1h / losers 13.2h; after losses over 50k U the next trade's notional is a median 99% of the losing one (11 cases). Annualised Sharpe estimated from Binance's daily ROI: full period 3.44, pre-Jul 31 6.24, post 1.54 (Binance shows 1.78).
 - **By asset class:** Crypto 76 trades, win 64%, +2,236,290 U; US stock perps 42 trades, win 64%, -1,274,797 U; Commodities 6 trades, win 50%, -18,638 U.
-- **Costs:** for the 24 positions covered by fills, gross -556,889 U, fees -27,182 U, funding etc. 254,854 U, effective fee rate 1.95 bp; estimated fees across all positions ≈ 87,048 U (≈9.2% of net).
+- **Costs:** for the 24 positions covered by fills, gross -288,305 U, fees -28,830 U, funding etc. -12,081 U, effective fee rate 1.98 bp; estimated fees across all positions ≈ 88,151 U (≈9.3% of net).
 - **Copier data:** 26 day(s) of snapshots so far; changes will be analysed after 14 days.
 
 ## 10. Relevant quotes from his X account (@thankUcrypto, Chinese originals)
