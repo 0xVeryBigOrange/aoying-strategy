@@ -1,6 +1,6 @@
 # 熬鹰资本 (Binance lead portfolio 5075281354358777856): strategy deep dive
 
-> Generated 2026-12-25 22:12 (Singapore time, UTC+8). Sources: Binance copy-trading public endpoints (unofficial, may change), Binance USDⓈ-M public klines, and the trader's own public posts on X (@thankUcrypto). **Everything about which indicators he uses is statistical inference from his fills, not a strategy he has published. Not investment advice.**
+> Generated 2026-12-26 22:07 (Singapore time, UTC+8). Sources: Binance copy-trading public endpoints (unofficial, may change), Binance USDⓈ-M public klines, and the trader's own public posts on X (@thankUcrypto). **Everything about which indicators he uses is statistical inference from his fills, not a strategy he has published. Not investment advice.**
 
 > **TL;DR:** Event-driven, unafraid to short, quick to press winners: 熬鹰's 124 live trades (Jul 31–Dec 25) netted 0.94M USDT, with a 70% win rate on shorts and one big ETH short capturing 100% of the profit (about 39% of the ~2.43M full-period total since Jun 3). His core skill: sizing up and holding on when a big move comes. (68% of his 174 adds were made while in profit; median hold 16.14h, shorts 23.61h)
 
@@ -20,10 +20,10 @@
 |---|---|---|---|
 | Closed positions | 124 | 2026-07-31 → 2026-12-25 | All the endpoint returns. Binance's 180D stats count 171 positions. Per Binance's daily curve, about 1.47M USDT (61% of the cumulative total) was earned before 2026-07-31, with no per-trade detail |
 | Orders | 2373 | 2026-10-01 → 2026-12-25 | Endpoint keeps about 60 days |
-| Fills | 42955 | 2026-11-21 → 2026-12-25 | Endpoint reports 78,268 but hard-caps at 6,000 (about the last 7 days); time filters are ignored; accumulated nightly |
+| Fills | 42955 | 2026-11-21 → 2026-12-25 | Endpoint reports 77,645 but hard-caps at 6,000 (about the last 7 days); time filters are ignored; accumulated nightly |
 | Transfers | 19 | 2026-06-03 → 2026-12-19 | complete |
 | Daily ROI/PnL | 206×2 | 2026-06-03 → 2026-12-25 | complete; the AUM/MDD daily endpoints actually return PnL and are not used |
-| X posts | 1100 | 2026-06-01 → 2026-12-25 | full-archive search: every original post and reply (edited re-posts deduplicated); 410 hand-labelled |
+| X posts | 1101 | 2026-06-01 → 2026-12-26 | full-archive search: every original post and reply (edited re-posts deduplicated); 410 hand-labelled |
 | Klines | 25 symbols × 1m/5m/15m/1h/4h/1d | covers every entry and exit | 1m only for the window 16h before to 8h after each timestamp |
 
 **Not obtainable:** current open positions (he hides them from non-copiers); position detail before Jul 31; his 9 closed older lead portfolios (no public endpoint lists their IDs, and every guessed path returned 404); fills beyond the 6,000 cap. The third-party site trade-replayer.com has 55 position segments from Sep 2 to Nov 18, mostly paywalled. I did not use its data, only checked public conclusions against it (e.g. the ETH short of about +942k USDT).
@@ -32,10 +32,10 @@
 
 | Window | ROI | PnL USDT | Max DD | Win rate | Positions | Copier PnL USDT |
 |---|---|---|---|---|---|---|
-| 7D | 71.8% | 632,674 | 0.0% | 100.0% | 3 | 2,265,749 |
-| 30D | -24.6% | -494,659 | 72.8% | 63.2% | 19 | -2,382,001 |
-| 90D | 57.7% | 553,832 | 72.8% | 71.2% | 59 | 4,750,355 |
-| 180D | 665.3% | 2,116,133 | 54.0% | 66.7% | 171 | 9,488,926 |
+| 7D | 71.8% | 632,674 | 0.0% | 100.0% | 3 | 1,852,872 |
+| 30D | -24.6% | -494,659 | 72.8% | 61.1% | 18 | -2,290,292 |
+| 90D | 57.7% | 553,832 | 72.8% | 71.2% | 59 | 4,664,041 |
+| 180D | 665.3% | 2,116,133 | 54.0% | 66.7% | 171 | 9,856,651 |
 
 Binance's 180D ROI of 665% is inflated by the tiny starting balance (10k USDT on Jun 3, plus a 20k deposit the same day) and the large deposits and withdrawals that followed. Absolute PnL is more meaningful.
 
@@ -174,7 +174,7 @@ Entries look most unusual on 1m and 5m, and closer to random the higher the time
 | 4h | 0.449 | 62.9% | 0.009 | 0.387 | 60.5% | -0.02 |
 | 12h | 0.251 | 51.6% | -0.028 | 0.659 | 58.1% | -0.043 |
 | 24h | 0.479 | 54.0% | -0.008 | 0.75 | 60.5% | -0.061 |
-| 72h | -0.067 | 49.2% | -0.194 | 0.205 | 50.8% | -0.274 |
+| 72h | -0.067 | 49.2% | -0.194 | 0.113 | 50.4% | -0.274 |
 
 Reading: in the 5 minutes to 1 hour before entry, price had already moved his way (72% of entries, median about +0.55% over 1h). **He waits for the move to start and then chases it**; he does not pre-position. He says so himself: "chased only after a 2%+ bounce", "chased a bit at the launch". In the 5 minutes after entry, 78% of trades kept moving his way. Part of that is likely market impact from his own orders and from copy capital (1,000 copiers, about 7.6M USDT, plus many third-party signal mirrors). As he notes himself, "my opens and closes only move the minute-level chart", so this number is not all skill.
 
@@ -212,7 +212,7 @@ Reading: in the 5 minutes to 1 hour before entry, price had already moved his wa
 
 ## 8. Posts × Trades: how he shares his trading (statistical observation)
 
-**Data:** every original post and reply since Jun 1 (1100 posts), 410 hand-labelled as position disclosure / directional call / macro / follower-impact. 212 directional posts that name a symbol he traded give 284 post × symbol pairs, each aligned with his position at that moment.
+**Data:** every original post and reply since Jun 1 (1101 posts), 410 hand-labelled as position disclosure / directional call / macro / follower-impact. 212 directional posts that name a symbol he traded give 284 post × symbol pairs, each aligned with his position at that moment.
 
 **1. His posts mostly share the thinking behind positions he already holds; they are commentary, not trade signals (high confidence).** 82 of 284 pairs were shared while he held a same-direction position, usually once the idea had started to play out (median ≈ 6.3h after entry). His 183 views shared without a position were followed by no measurable price change.
 
@@ -228,7 +228,7 @@ Reading: in the 5 minutes to 1 hour before entry, price had already moved his wa
 
 **7. Macro events: he trades them, but they are not his edge (low, small samples).** 35 trades opened within 24h of an event: win 54.3%, -1,330,829 USDT; the other 89: win 67.4%, 2,273,685 USDT. CPI 9 trades, win 77.8% (-15,913); NFP 14, win 35.7% (-450,600); FOMC 4 (-407,376). 77 macro posts.
 
-**8. Copier scale:** 1000/1000 copiers (full), 2091 ever, 115228 mock copiers, copy AUM ≈ 4,267,827 USDT = 2.8× his 1,513,857 margin. Binance's AUM chart endpoint actually returns PnL, so 'do posts bring in copier money?' cannot be tested yet; the nightly job now logs a daily snapshot.
+**8. Copier scale:** 1000/1000 copiers (full), 2091 ever, 115419 mock copiers, copy AUM ≈ 4,259,746 USDT = 2.8× his 1,513,857 margin. Binance's AUM chart endpoint actually returns PnL, so 'do posts bring in copier money?' cannot be tested yet; the nightly job now logs a daily snapshot.
 
 **9. Dec 6–7 update (from his own posts):** after the weekend sell-off he bought the BTC dip near 44k and posted his staged take-profit levels (47.5k–51.9k) plus his reasoning for a ~48,700 target (the BlackRock spot ETF's Friday close). On the copy account, the ETH and BTC longs from that window closed at +82.6k and +95.8k USDT. He says most of his recent short-term profit (e.g. ~4M on Dec 5) was made on his own accounts, since the copy account's size does not suit short-term trading, and that the copy account may be closed later, with his fan group closing too. These are his public statements; check the Binance page for any change to the copy account.
 
@@ -244,7 +244,7 @@ Reading: in the 5 minutes to 1 hour before entry, price had already moved his wa
 - **Risk (per trade):** max drawdown -1,043,380 U; longest losing streak 6, winning streak 12; payoff 0.759, profit factor 1.332; median hold winners 18.1h / losers 13.2h; after losses over 50k U the next trade's notional is a median 99% of the losing one (11 cases). Annualised Sharpe estimated from Binance's daily ROI: full period 3.44, pre-Jul 31 6.24, post 1.54 (Binance shows 1.78).
 - **By asset class:** Crypto 76 trades, win 64%, +2,236,290 U; US stock perps 42 trades, win 64%, -1,274,797 U; Commodities 6 trades, win 50%, -18,638 U.
 - **Costs:** for the 24 positions covered by fills, gross -288,305 U, fees -28,830 U, funding etc. -12,081 U, effective fee rate 1.98 bp; estimated fees across all positions ≈ 88,151 U (≈9.3% of net).
-- **Copier data:** 26 day(s) of snapshots so far; changes will be analysed after 14 days.
+- **Copier data:** 27 day(s) of snapshots so far; changes will be analysed after 14 days.
 
 ## 10. Relevant quotes from his X account (@thankUcrypto, Chinese originals)
 
