@@ -34,6 +34,12 @@ if [ "$NC" != 0 ]; then
   python3 build_site.py || { echo "FAIL: build_site"; exit 1; }
   python3 stamp.py     || echo "WARN: stamp"
 fi
+# Ouyang is independent: a failure or timeout keeps the previous snapshot and never blocks Aoying.
+cd /workspace/aoying/scripts
+timeout -k 10 180 python3 /workspace/aoying/scripts/ouyang.py 9>&- || {
+  echo "WARN: Ouyang refresh failed or timed out; keeping previous data"
+  timeout -k 5 15 python3 /workspace/aoying/scripts/ouyang.py --mark-stale 9>&- || echo "WARN: could not mark Ouyang data stale"
+}
 python3 /workspace/aoying/scripts/sync_pipeline.py >/dev/null || echo 'WARN: pipeline mirror failed'
 cd /workspace/aoying/site-repo
 git add -A

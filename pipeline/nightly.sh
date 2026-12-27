@@ -49,6 +49,12 @@ if o.get('stale'): print(f"WARN: OKX data stale since {o.get('last_ok_sgt')} ({o
 else:
     s=o['stats']; print(f"okx: fetched {o['fetched_sgt']} | {s['all']['n']} closed, this month {s['this_month']['n']} / {s['this_month']['pnl']:+,} U, open {len(o['open_positions'])} (included in the top cross-exchange totals)")
 PY
+# Ouyang is independent: a failure or timeout keeps the previous snapshot and never blocks Aoying.
+cd /workspace/aoying/scripts
+timeout -k 10 180 python3 /workspace/aoying/scripts/ouyang.py --full 9>&- || {
+  echo "WARN: Ouyang refresh failed or timed out; keeping previous data"
+  timeout -k 5 15 python3 /workspace/aoying/scripts/ouyang.py --mark-stale 9>&- || echo "WARN: could not mark Ouyang data stale"
+}
 # keep a copy of the pipeline (minus logs, local secrets and caches) in the repo
 python3 /workspace/aoying/scripts/sync_pipeline.py || echo 'WARN: pipeline mirror failed'
 cd /workspace/aoying/site-repo

@@ -11,6 +11,14 @@ for f in ['summary','equity_curve','histograms','indicator_stats','hypotheses_st
 for f in ['okx','disclosures']:
     try: mini(f+'.json')
     except Exception as e: print('WARN site data',f,e)
+# Independent Ouyang data: publish atomically and never block the Aoying build.
+try:
+    if os.path.exists(f'{SD}/ouyang.json'):
+        _oy=json.load(open(f'{SD}/ouyang.json'))
+        _tmp=f'{R}/data/.ouyang.json.tmp'
+        with open(_tmp,'w') as _fh:json.dump(_oy,_fh,ensure_ascii=False,separators=(',',':'))
+        os.replace(_tmp,f'{R}/data/ouyang.json')
+except Exception as e: print('WARN site data ouyang',e)
 # v6: coverage meta for the site (reported fill total from the raw endpoint meta)
 try:
     _fr=json.load(open(f'{SD}/raw/trade-history.json')); _ft=max(int(x.get('total') or 0) for x in _fr['meta'])

@@ -19,7 +19,7 @@ const OPT=['okx','disclosures'];Promise.all([...FILES.map(f=>fetch('data/'+f+'.j
   D.trades_table.forEach(t=>{t.opened_ms=sgtMs(t.opened_sgt);t.closed_ms=sgtMs(t.closed_sgt)});render();}).catch(e=>{$('#app').innerHTML='<div class="loading">Failed to load data: '+esc(e)+'</div>';console.error(e)});
 
 document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;localStorage.setItem('aoying_lang',LANG);
-  const u=new URL(location.href);if(LANG==='en')u.searchParams.set('lang','en');else u.searchParams.delete('lang');history.replaceState(null,'',u);render();});
+  const u=new URL(location.href);if(LANG==='en'||VIEW!=='aoying')u.searchParams.set('lang',LANG);else u.searchParams.delete('lang');history.replaceState(null,'',u);render();});
 
 const COND={ema9_21:['EMA9/21 同向','EMA9 vs EMA21 aligned'],ema_cross3:['EMA9/21 近3根同向交叉','EMA9/21 cross (3 bars)'],above_ema50:['价格在EMA50同向侧','Price vs EMA50 aligned'],above_ema200:['价格在EMA200同向侧','Price vs EMA200 aligned'],above_ma120:['价格在MA120同向侧','Price vs MA120 aligned'],rsi_side:['RSI 同向(>50/<50)','RSI on trade side of 50'],rsi_extreme_with:['RSI 顺势极端(追)','RSI extreme with trade (chase)'],rsi_extreme_against:['RSI 逆势极端(抄底摸顶)','RSI extreme against trade (fade)'],macd_side:['MACD柱同向','MACD hist aligned'],macd_cross3:['MACD 近3根同向交叉','MACD cross (3 bars)'],bb_break_with:['突破布林同向轨','Close beyond BB with trade'],bb_break_against:['布林反向轨外(逆势)','Close beyond BB against trade'],vwap_side:['价格在VWAP同向侧','Price vs daily VWAP aligned'],donchian_with:['突破前20根高/低(顺势)','20-bar breakout with trade'],donchian_against:['反向突破20根极值(逆势)','20-bar break against trade'],vol_spike:['放量>2倍均量','Volume > 2x avg'],atr_bar:['振幅>1.5倍ATR','Range > 1.5x ATR'],mom24_with:['前24根同向动量','24-bar momentum with trade'],mom24_against:['前24根反向(逆势)','24-bar move against trade'],near_extreme_good:['入场在区间有利1/4','Entry in favourable quartile']};
 const condName=k=>COND[k]?T(COND[k][0],COND[k][1]):k;
@@ -30,13 +30,26 @@ function baseChart(el,opts){const c=LightweightCharts.createChart(el,Object.assi
 function nav(){const items=[['overview',T('总览','Overview')],['full',T('全周期与风险','Full period & risk')],['profile',T('策略画像','Strategy')],['indicators',T('指标证据','Indicators')],['trades',T('交易明细','Trades')],['sides',T('多空与品种','Long/Short')],['postsx',T('推文×交易','Posts×Trades')],['posts',T('推文与下载','Posts & Data')],['okx',T('OKX账户','OKX')],['disclose',T('本人披露','Self-disclosed')]];
   $('#nav').innerHTML=items.map(i=>`<a href="#${i[0]}">${i[1]}</a>`).join('');}
 
+const MV={lang:()=>LANG,D,setView:v=>{VIEW=v;render();}};
+let VIEW=['ouyang','compare'].includes(qs.get('view'))?qs.get('view'):'aoying';
+window.addEventListener('popstate',()=>{const q=new URLSearchParams(location.search),l=q.get('lang');if(l==='zh'||l==='en')LANG=l;const v=q.get('view');VIEW=['ouyang','compare'].includes(v)?v:'aoying';render();});
 function render(){
   document.documentElement.lang=LANG==='zh'?'zh-CN':'en';
   document.title=T('熬鹰资本 策略拆解 · 交易记录与指标反推','熬鹰资本 (Aoying) strategy deep dive · trades & indicator evidence');
   $('#btn-zh').classList.toggle('on',LANG==='zh');$('#btn-en').classList.toggle('on',LANG==='en');
   {const u=$('#hupd');if(u&&D.summary)u.textContent=T('更新 ','Updated ')+(D.summary.generated_sgt||'').slice(5,16)+' SGT';}
   $('#brandTitle').textContent=T('熬鹰资本 · 策略拆解','Aoying · Strategy Deep Dive');
-  destroyCharts();nav();
+  destroyCharts();
+  if(window.MultiView){
+   if(VIEW!=='aoying'){
+    if(LIVE.timer){clearInterval(LIVE.timer);LIVE.timer=null;}
+    window.MultiView.mount(MV,VIEW);return;
+   }
+   window.MultiView.mount(MV,'aoying');
+  }else if(VIEW!=='aoying'){
+   $('#app').innerHTML='<div class="loading">'+T('页面暂时无法加载。','This page is temporarily unavailable.')+'</div>';return;
+  }
+  nav();
   const S=D.summary,st=S.stats;
   $('#app').innerHTML=hero(S)+overview(S)+fullSec()+profile(S)+indicators(S)+tradesSec()+sides(S)+postsx()+posts()+okxSec()+discloseSec();
   $('#footer').innerHTML=`<div>${T('由 大橙子 制作','Made by 大橙子')} · <a href="https://x.com/0xVeryBigOrange" target="_blank" rel="noopener">@0xVeryBigOrange</a> · <a href="https://github.com/0xVeryBigOrange/aoying-strategy" target="_blank" rel="noopener">GitHub</a></div>
@@ -590,6 +603,7 @@ function liveApply(){
  if(ind)ind.innerHTML=`<i></i>${T('实时','Live')} ${liveClock(LIVE.last.ms)} (UTC+8)`;
 }
 async function liveFetch(){
+ if(VIEW!=='aoying')return;
  if(!liveActive()||LIVE.busy||document.visibilityState!=='visible')return;
  LIVE.busy=true;const sym=encodeURIComponent(D.latest.symbol);const ctl=typeof AbortController!=='undefined'?new AbortController():null;
  const to=ctl?setTimeout(()=>ctl.abort(),8000):null;
