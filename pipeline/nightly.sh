@@ -70,6 +70,7 @@ else:
 PY
 # Ouyang is independent: a failure or timeout keeps the previous snapshot and never blocks Aoying.
 refresh_ouyang
+timeout -k 5 60 python3 /workspace/aoying/scripts/advanced.py 9>&- || echo 'WARN: advanced analytics not refreshed; keeping previous data'
 # keep a copy of the pipeline (minus logs, local secrets and caches) in the repo
 python3 /workspace/aoying/scripts/sync_pipeline.py || echo 'WARN: pipeline mirror failed'
 cd /workspace/aoying/site-repo

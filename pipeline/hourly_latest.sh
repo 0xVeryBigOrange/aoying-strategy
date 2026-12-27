@@ -55,6 +55,7 @@ if [ "$NC" != 0 ]; then
 fi
 # Ouyang is independent: a failure or timeout keeps the previous snapshot and never blocks Aoying.
 refresh_ouyang
+timeout -k 5 60 python3 /workspace/aoying/scripts/advanced.py 9>&- || echo 'WARN: advanced analytics not refreshed; keeping previous data'
 python3 /workspace/aoying/scripts/sync_pipeline.py >/dev/null || echo 'WARN: pipeline mirror failed'
 cd /workspace/aoying/site-repo
 git add -A

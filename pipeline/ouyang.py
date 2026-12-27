@@ -320,6 +320,11 @@ def main():
     d['fetched_sgt']=stamp
     d['stale']=bool(o.get('stale') or b.get('stale'))
     save(OUT,d);publish(d)
+    try:
+        import advanced
+        advanced.build()
+    except Exception as e:
+        print(f'WARN: advanced analytics not refreshed; keeping previous data ({str(e)[:300]})')
     print(f"ouyang: OKX {len(o.get('positions') or [])} closed, {len(o.get('open_positions') or [])} open ({o.get('position_status')}); "
           f"combined {d['combined']['total']}; stale={d['stale']}")
 

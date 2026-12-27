@@ -85,6 +85,13 @@ for s in PXS:
     json.dump(dict(symbol=s,bars=bars,positions=ps,posts=po),open(f'{R}/data/px/{s}.json','w'),ensure_ascii=False,separators=(',',':'))
 json.dump(PXS,open(f'{R}/data/px/_index.json','w'))
 print('px symbols',PXS)
+# Advanced analytics are independent: failure keeps the previously published analysis.
+try:
+    import subprocess as _sp, sys as _sys
+    _ar=_sp.run([_sys.executable,os.path.join(os.path.dirname(os.path.abspath(__file__)),'advanced.py')],
+                capture_output=True,text=True,timeout=60)
+    print((_ar.stdout+_ar.stderr).strip())
+except Exception as e: print('WARN advanced analytics',e)
 # v4: cache-bust app assets on every build
 import re as _re, time as _t
 _ix=f'{R}/index.html'; _h=open(_ix).read(); _v=_t.strftime('%Y%m%d%H%M')
