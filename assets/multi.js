@@ -134,7 +134,7 @@ function aPositions(){
   if(!r.qty_est||!r.avg_entry_est)return;
   const asset=norm(String(r.symbol||'').replace(/USDT$/,''));
   out.push({who:'aoying',source:'binance',inferred:true,asset,symbol:r.symbol,side:String(r.side).toLowerCase().startsWith('s')?'Short':'Long',
-   qty:Number(r.qty_est),entry:Number(r.avg_entry_est),price:lt.symbol===r.symbol&&lt.price?Number(lt.price):null,
+   qty:Number(r.qty_est),entry:Number(r.avg_entry_est),price:lt.symbol===r.symbol&&lt.price?Number(lt.price):(Number(r.notional_est)>0?Number(r.notional_est)/Number(r.qty_est):null),
    notional:Number(r.notional_est)||0,contract:'linear',opened_ms:parse(r.first_order_sgt),lever:r.leverage||null});
  });
  ((D.okx||{}).open_positions||[]).forEach(p=>{
@@ -161,8 +161,17 @@ function calc(p){
   const n=p.contracts*p.ct_val;
   upnl=p.entry?dir*n*(1/p.entry-1/price)*price:null;notional=n;
  }else{upnl=dir*p.qty*(price-p.entry);notional=p.qty*price;}
- const ratio=p.margin>0&&upnl!==null?upnl/p.margin:(p.entry?dir*(price/p.entry-1)*(p.lever||1):null);
- return {price,upnl,notional,ratio,live:!!live};
+ let ratio=null,margin=p.margin;
+ if(upnl!==null&&p.entry&&p.lever>0){
+  if(p.contract==='inverse'){
+   const initial=p.contracts*p.ct_val/p.entry/p.lever;
+   ratio=initial?dir*p.contracts*p.ct_val*(1/p.entry-1/price)/initial:null;
+  }else ratio=dir*(price-p.entry)/p.entry*p.lever;
+ }else if(p.margin>0&&upnl!==null)ratio=upnl/p.margin;
+ if(p.who==='ouyang'&&p.margin_mode==='cross'&&p.price>0&&ok(p.margin)){
+  margin=p.margin*price/p.price;
+ }
+ return {price,upnl,notional,ratio,margin,live:!!live};
 }
 function posCard(p,i,prefix){
  const c=calc(p),id=prefix+i;
@@ -171,8 +180,8 @@ function posCard(p,i,prefix){
  '<div class="mv-pos-main"><div><span>'+T('持仓数量','Quantity')+'</span><b data-f="qty">'+Q(c.price&&p.contract==='inverse'?c.notional/c.price:p.qty)+' '+E(p.asset)+'</b></div><div><span>'+T('浮动盈亏','Unrealized PnL')+'</span><b data-f="upnl" class="'+CL(c.upnl)+'">'+M(c.upnl)+' U</b></div></div>'+
  '<dl class="mv-dl"><div><dt>'+T('开仓均价','Avg. entry')+'</dt><dd>'+PX(p.entry)+'</dd></div><div><dt>'+T('当前价格','Current price')+'</dt><dd data-f="price">'+PX(c.price)+'</dd></div><div><dt>'+T('名义价值','Notional')+'</dt><dd data-f="notional">'+F(c.notional)+' U</dd></div>'+
  (p.lever?'<div><dt>'+T('杠杆 / 模式','Leverage / mode')+'</dt><dd>'+Q(p.lever)+'x'+(p.margin_mode?' · '+(p.margin_mode==='cross'?T('全仓','Cross'):T('逐仓','Isolated')):'')+'</dd></div>':'')+
- (ok(p.margin)?'<div><dt>'+T('仓位保证金','Position margin')+'</dt><dd>'+F(p.margin)+' U</dd></div>':'')+
- (p.who==='ouyang'?'<div><dt>'+T('保证金收益率','Return on margin')+'</dt><dd data-f="ratio" class="'+CL(c.ratio)+'">'+PC(c.ratio,2,true)+'</dd></div>':'')+
+ (ok(p.margin)?'<div><dt>'+T('仓位保证金','Position margin')+'</dt><dd data-f="margin">'+F(c.margin)+' U</dd></div>':'')+
+ (p.who==='ouyang'?'<div><dt>'+T('收益率（按开仓保证金）','Return on initial margin')+'</dt><dd data-f="ratio" class="'+CL(c.ratio)+'">'+PC(c.ratio,2,true)+'</dd></div>':'')+
  '<div><dt>'+T('开仓时间 (UTC+8)','Opened (UTC+8)')+'</dt><dd>'+dt(p.opened_ms)+'</dd></div></dl></div>';
 }
 let shown={};
@@ -213,15 +222,16 @@ function renderOuyang(){
  '<tr><td>'+T('币安聪明钱','Binance Smart Money')+'</td><td>'+SM(endPnl('binance','30d'))+' <small>'+PC(endRoi('binance','30d'),1,true)+'</small></td><td>'+SM(endPnl('binance','90d'))+' <small>'+PC(endRoi('binance','90d'),1,true)+'</small></td></tr>',
  '<tr><td><b>'+T('两账户合计 (U)','Combined (U)')+'</b></td><td><b>'+SM(c30)+'</b></td><td><b>'+SM(c90)+'</b></td></tr>'
  ])+'</div>';
- h+='<p class="scope">'+T('口径：合计金额为两个公开账户各自披露数值之和，USDT 按 1 美元计。OKX 为账户总权益，币安为合约保证金余额，两者范围不同；不代表交易者的全部资产。收益取自各交易所公布的对应周期曲线。','Basis: the sum of values disclosed by the two public accounts, treating USDT as 1 USD. OKX reports total account equity, while Binance reports futures margin balance; the scopes differ and do not represent all of the trader’s assets. PnL comes from each exchange’s curve for the stated period.')+' '+link(o.url||'https://www.okx.com/zh-hans/orbit/user/872855833611546624','OKX · '+(o.nickname||''))+' · '+link(b.url||'https://www.binance.com/zh-CN/smart-money/profile/4555301953191358864',T('币安聪明钱','Binance Smart Money'))+' · '+link(O.x||'https://x.com/OuYangZhuaiBai','X @OuYangZhuaiBai')+'</p></div>';
+ h+='<p class="scope">'+T('口径：合计金额为两个公开账户各自披露数值之和，USDT 按 1 美元计。OKX 为账户总权益，币安为合约保证金余额，两者范围不同；不代表交易者的全部资产。收益取自各交易所公布的对应周期曲线，两家交易所的周期起点不完全相同；对比页会统一起点。','Basis: the sum of values disclosed by the two public accounts, treating USDT as 1 USD. OKX reports total account equity, while Binance reports futures margin balance; the scopes differ and do not represent all of the trader’s assets. PnL comes from each exchange’s curve for the stated period. The exchanges do not use exactly the same starting times; the comparison page aligns them.')+' '+link(o.url||'https://www.okx.com/zh-hans/orbit/user/872855833611546624','OKX · '+T(o.nickname||'','Ouyang’s public profile'))+' · '+link(b.url||'https://www.binance.com/zh-CN/smart-money/profile/4555301953191358864',T('币安聪明钱','Binance Smart Money'))+' · '+link(O.x||'https://x.com/OuYangZhuaiBai','X @OuYangZhuaiBai')+'</p></div>';
 
  h+=sec('mv-current',T('当前持仓','Current positions'),T('OKX 公开实盘直接披露的持仓；价格每 30 秒刷新一次。','Positions disclosed directly by the public OKX account; prices refresh every 30 seconds.'),
   '<div class="mv-livebar"><span class="badge mv-pub">'+T('OKX 公开实盘','OKX public trading')+'</span>'+liveBadge()+'</div>'+
   (ps.length?'<div class="grid g2">'+positionCards(ps,'o')+'</div>':emptyO())+
+  '<p class="mut mv-small">'+T('价格采用 OKX 标记价格。收益率 = 浮动盈亏 ÷ 按开仓均价和杠杆计算的初始保证金，与 OKX 的收益率口径一致；仓位保证金按当前价格显示。','Prices are OKX mark prices. Return = unrealized PnL ÷ initial margin calculated from the entry price and leverage, consistent with OKX. Position margin is shown at the current price.')+'</p>'+
   '<p class="note">'+T('币安聪明钱的逐笔持仓需要登录后查看，本页仅展示其免登录可获取的保证金余额和收益曲线。','Binance Smart Money position details require signing in; this page shows the margin balance and performance curves available without signing in.')+'</p>');
 
  h+=sec('mv-stats',T('OKX 历史平仓统计','OKX closed-trade statistics'),
-  T('共 '+rows.length+' 条公开平仓记录，起始于 '+first+'，包括部分平仓记录。币本位合约按平仓价格换算为美元。',rows.length+' public closing records since '+first+', including partial closes. Coin-margined results are converted to USD at the closing price.'),
+  T('共 '+rows.length+' 条公开平仓记录，起始于 '+first+'，其中 '+rows.filter(r=>r.close_type==='partClose').length+' 条为部分平仓。每条记录单独计入统计；币本位合约的盈亏、手续费和资金费均按平仓价格换算为美元。',rows.length+' public closing records since '+first+', including '+rows.filter(r=>r.close_type==='partClose').length+' partial closes. Each record is counted separately. Coin-margined PnL, fees and funding are converted to USD at the closing price.'),
   '<div class="grid g4 mv-kpis">'+
   kpi(T('累计已实现盈亏','Cumulative realized PnL'),SM(st.pnl)+' U',T('已扣除手续费和资金费','After fees and funding'))+
   kpi(T('胜率','Win rate'),PC(st.n?st.wins/st.n:null),F(st.wins)+T(' 笔盈利 / ',' winning / ')+F(st.n)+T(' 笔',' trades'))+
@@ -231,7 +241,7 @@ function renderOuyang(){
   kpi(T('OKX 账户最大回撤','OKX account max drawdown'),PC((o.overview||{}).max_retreat),T('OKX 公布的账户指标','Account metric reported by OKX'))+
   kpi(T('手续费','Fees'),SM(st.fees)+' U','')+
   kpi(T('资金费','Funding'),SM(st.funding)+' U',T('强平记录 ','Liquidations: ')+F(st.liquidations))+
-  '</div>');
+  '</div>'+(rows.length?'<p class="mut mv-small">'+T('平均盈利 ','Average win ')+SM(sum(rows.filter(r=>r.pnl>0),r=>r.pnl)/(st.wins||1))+T(' U · 平均亏损 ',' U · average loss ')+SM(sum(rows.filter(r=>r.pnl<0),r=>r.pnl)/(st.losses||1))+T(' U · 盈利因子 ',' U · profit factor ')+F(st.profit_factor,2)+T(' · 最大单条盈利 ',' · largest winning record ')+SM(Math.max(...rows.map(r=>r.pnl)))+T(' U · 最大单条亏损 ',' U · largest losing record ')+SM(Math.min(...rows.map(r=>r.pnl)))+T(' U · 杠杆中位数 ',' U · median leverage ')+Q(st.median_lever)+'x</p>':''));
 
  h+=sec('mv-curves',T('收益曲线与回撤','Performance and drawdowns'),T('交易所曲线包含各时点的浮动盈亏；已实现曲线仅累计 OKX 平仓记录。','Exchange curves include unrealized PnL at each point; the realized curve accumulates OKX closing records only.'),
  '<div class="card">'+tabs('curveType',[['exchange',T('交易所收益曲线','Exchange curves')],['realized',T('OKX 已实现盈亏','OKX realized PnL')]],S.curveType)+
@@ -249,7 +259,7 @@ function renderOuyang(){
 
  const opts=(vals,cur,all)=>'<option value="">'+all+'</option>'+vals.map(v=>'<option value="'+E(v[0])+'"'+(v[0]===cur?' selected':'')+'>'+E(v[1])+'</option>').join('');
  const assetsList=[...new Set(rows.map(r=>r.asset))].sort();
- h+=sec('mv-history',T('OKX 历史平仓明细','OKX closing history'),T('时间均为 UTC+8。','All times are UTC+8.'),
+ h+=sec('mv-history',T('OKX 历史平仓明细','OKX closing history'),T('时间均为 UTC+8。平仓数量为币数；币本位合约按合约面值换算。已实现盈亏已扣除手续费和资金费，收益率为 OKX 公布值。','All times are UTC+8. Closed quantities are in coins; coin-margined contracts are converted using their contract value. Realized PnL is after fees and funding; returns are as reported by OKX.'),
  '<div class="filters mv-filters"><select id="mvAsset" aria-label="'+T('品种','Asset')+'">'+opts(assetsList.map(a=>[a,a]),S.asset,T('全部品种','All assets'))+'</select>'+
  '<select id="mvSide" aria-label="'+T('方向','Direction')+'">'+opts([['Long',side('Long')],['Short',side('Short')]],S.side,T('全部方向','All directions'))+'</select>'+
  '<select id="mvContract" aria-label="'+T('合约类型','Contract type')+'">'+opts([['linear',T('U 本位','USDT-margined')],['inverse',T('币本位','Coin-margined')]],S.contract,T('全部合约','All contracts'))+'</select>'+
@@ -290,10 +300,10 @@ function drawHistory(){
  const part=rows.slice(S.page*size,(S.page+1)*size),st=stats(rows);
  const body=part.map(r=>'<tr><td class="nw"><b>'+E(r.asset)+'</b> '+sideTag(r.side)+'<div class="mut mv-small">'+(r.contract==='inverse'?T('币本位','Coin-margined'):T('U 本位','USDT-margined'))+' · '+Q(r.lever)+'x</div></td>'+
  '<td class="nw">'+E(r.opened_sgt)+'<div class="mut">'+E(r.closed_sgt)+'</div></td><td class="nw">'+PX(r.open_px)+'<div class="mut">'+PX(r.close_px)+'</div></td>'+
- '<td class="nw">'+Q(r.qty)+' '+E(r.asset)+'</td><td class="nw">'+hold(r.hold_h)+'</td><td class="nw">'+SM(r.pnl)+(r.contract==='inverse'?'<div class="mut mv-small">'+M(r.pnl_native,4)+' '+E(r.margin_ccy)+'</div>':'')+'</td>'+
+ '<td class="nw">'+Q(r.qty)+' '+E(r.asset)+'</td><td class="nw">'+hold(r.hold_h)+'</td><td class="nw">'+SM(r.pnl)+(r.contract==='inverse'?'<div class="mut mv-small">'+M(r.pnl_native,4)+' '+E(r.margin_ccy)+'</div>':'')+'</td><td class="nw '+CL(r.roi)+'">'+PC(r.roi,2,true)+'</td>'+
  '<td class="nw">'+(r.liquidated?T('强平','Liquidated'):r.close_type==='partClose'?T('部分平仓','Partial close'):T('全部平仓','Closed'))+'</td></tr>');
  $('#mvHistory').innerHTML='<p class="mut mv-small">'+T('筛选结果：','Filtered: ')+rows.length+T(' 条 · 已实现盈亏 ',' records · realized PnL ')+SM(st.pnl)+T(' U · 胜率 ',' U · win rate ')+PC(st.win)+'</p>'+
- (rows.length?table([T('品种 / 方向','Asset / side'),T('开仓 / 平仓','Opened / closed'),T('开仓价 / 平仓价','Entry / exit'),T('平仓数量','Closed qty'),T('持仓时长','Holding'),T('已实现盈亏 (U)','Realized PnL (U)'),T('类型','Type')],body):'<div class="card mut">'+T('没有符合条件的记录','No matching records')+'</div>')+
+ (rows.length?table([T('品种 / 方向','Asset / side'),T('开仓 / 平仓','Opened / closed'),T('开仓价 / 平仓价','Entry / exit'),T('平仓数量','Closed qty'),T('持仓时长','Holding'),T('已实现盈亏 (U)','Realized PnL (U)'),T('收益率','Return'),T('类型','Type')],body):'<div class="card mut">'+T('没有符合条件的记录','No matching records')+'</div>')+
  '<div class="mv-pager"><button type="button" class="chip" id="mvPrev"'+(S.page===0?' disabled':'')+'>'+T('上一页','Previous')+'</button><span>'+(S.page+1)+' / '+pages+'</span><button type="button" class="chip" id="mvNext"'+(S.page>=pages-1?' disabled':'')+'>'+T('下一页','Next')+'</button></div>';
  $('#mvPrev').onclick=()=>{S.page--;drawHistory();};$('#mvNext').onclick=()=>{S.page++;drawHistory();};
 }
@@ -312,26 +322,38 @@ function aTrades(){
  return out;
 }
 function valueAt(pts,t){let v=null;for(const p of pts){if(p.t<=t)v=p;else break;}return v;}
-function rebase(points,start,end,exact){
+function interp(pts,t,field){
+ if(!pts||!pts.length)return null;
+ if(t<=pts[0].t)return pts[0][field];
+ if(t>=pts[pts.length-1].t)return pts[pts.length-1][field];
+ let lo=0,hi=pts.length-1;
+ while(hi-lo>1){const mid=(lo+hi)>>1;if(pts[mid].t<=t)lo=mid;else hi=mid;}
+ const a=pts[lo],b=pts[hi];
+ if(a.t===t)return a[field];
+ if(!ok(a[field])||!ok(b[field]))return a[field];
+ return Number(a[field])+(Number(b[field])-Number(a[field]))*(t-a.t)/(b.t-a.t);
+}
+function rebase(points,start,end,ex){
  if(!points||!points.length)return {pnl:[],roi:[]};
- let pts=points.slice().sort((a,b)=>a.t-b.t);
- if(exact){
-  return {pnl:[{t:Math.min(start,pts[0].t),v:0},...pts.map(p=>({t:p.t,v:p.pnl}))].filter((p,i,a)=>i===0||p.t>=a[0].t),
-   roi:pts.some(p=>ok(p.roi))?[{t:Math.min(start,pts[0].t),v:0},...pts.filter(p=>ok(p.roi)).map(p=>({t:p.t,v:p.roi}))]:[]};
- }
- const before=valueAt(pts,start);
- const within=pts.filter(p=>p.t>=start&&p.t<=end);
- const base=before||within[0];
- if(!base)return {pnl:[],roi:[]};
- const pnl=[{t:start,v:0},...within.filter(p=>p.t>start).map(p=>({t:p.t,v:p.pnl-base.pnl}))];
+ const pts=points.slice().sort((a,b)=>a.t-b.t);
+ const within=pts.filter(p=>p.t>start&&p.t<=end);
+ if(!within.length&&pts[pts.length-1].t<start)return {pnl:[],roi:[]};
+ const baseT=Math.max(start,pts[0].t);
+ const base={t:baseT,pnl:interp(pts,baseT,'pnl'),roi:interp(pts,baseT,'roi'),balance:interp(pts,baseT,'balance')};
+ const pnl=[{t:start,v:0},...within.map(p=>({t:p.t,v:p.pnl-base.pnl}))];
  let roi=[];
- if(ok(base.roi)&&1+base.roi>0)roi=[{t:start,v:0},...within.filter(p=>p.t>start&&ok(p.roi)).map(p=>({t:p.t,v:(1+p.roi)/(1+base.roi)-1}))];
+ if(ex==='binance'&&S.period==='since'&&ok(base.balance)&&base.balance>0){
+  // Binance's all-time ROI uses a much larger historical denominator than the balance in this period.
+  roi=[{t:start,v:0},...within.map(p=>({t:p.t,v:(p.pnl-base.pnl)/base.balance}))];
+ }else if(ok(base.roi)&&1+base.roi>0){
+  roi=[{t:start,v:0},...within.filter(p=>ok(p.roi)).map(p=>({t:p.t,v:(1+p.roi)/(1+base.roi)-1}))];
+ }
  return {pnl,roi};
 }
 function combine(list,start,end){
  list=list.filter(a=>a&&a.length);if(!list.length)return [];
  const times=[...new Set([start,...list.flatMap(a=>a.map(p=>p.t))])].filter(t=>t>=start&&t<=end).sort((a,b)=>a-b);
- return times.map(t=>({t,v:sum(list,a=>{const p=valueAt(a,t);return p?p.v:0;})}));
+ return times.map(t=>({t,v:sum(list,a=>interp(a,t,'v')||0)}));
 }
 function extendedAll(ex){
  const all=curve(ex,'all').points,recent=curve(ex,'90d').points;
@@ -345,38 +367,61 @@ function extendedAll(ex){
  recent.filter(p=>p.t>end.t).forEach(p=>{
   let roi=null;
   if(ok(end.roi)&&ok(anchor.roi)&&ok(p.roi)&&1+anchor.roi>0)roi=(1+end.roi)*(1+p.roi)/(1+anchor.roi)-1;
-  out.push({t:p.t,pnl:end.pnl+p.pnl-anchor.pnl,roi});
+  out.push({t:p.t,pnl:end.pnl+p.pnl-anchor.pnl,roi,balance:p.balance});
  });
  return out;
 }
+function detailedAll(ex){
+ const all=curve(ex,'all').points,recent=curve(ex,'90d').points;
+ if(!all.length||!recent.length)return extendedAll(ex);
+ // Use daily 90-day observations for the recent part of the long-term curve.
+ let anchor=null;
+ for(let i=all.length-1;i>=0;i--){
+  const q=recent.find(p=>p.t===all[i].t);
+  if(q){anchor=[all[i],q];break;}
+ }
+ if(!anchor)return extendedAll(ex);
+ const [a,b]=anchor;
+ const out=all.filter(p=>p.t<recent[0].t);
+ recent.forEach(p=>{
+  let roi=null;
+  if(ok(a.roi)&&ok(b.roi)&&ok(p.roi)&&1+b.roi>0)roi=(1+a.roi)*(1+p.roi)/(1+b.roi)-1;
+  out.push({t:p.t,pnl:a.pnl+p.pnl-b.pnl,roi,balance:p.balance});
+ });
+ return out;
+}
+function periodCurve(ex){
+ if(S.period==='since')return detailedAll(ex);
+ const pts=curve(ex,S.period).points;
+ if(ex==='okx'&&pts.length){
+  // OKX's first daily point already contains the change from the preceding midnight.
+  return [{t:pts[0].t-DAY,pnl:0,roi:0},...pts];
+ }
+ return pts;
+}
 function accountSeries(){
- const {start,end}=period(),D=C.D,exact=S.period!=='since';
+ const {start,end}=period(),D=C.D;
  const bd=((D.equity_curve||{}).binance_daily)||{};
  let ap=[],ar=[];
  const daily=((D.extras||{}).full||{}).daily||[];
+ // Preserve Binance's original snapshot timestamps (normally 08:00 UTC+8).
+ const times=new Map((bd.pnl_180d||[]).map(d=>[day(Number(d.dateTime)),Number(d.dateTime)]));
  if(daily.length){
-  ap=daily.map(d=>({t:parse(d.d+' 00:00'),pnl:Number(d.cum)}));
+  ap=daily.map(d=>({t:times.get(d.d)||parse(d.d+' 08:00'),pnl:Number(d.cum)}));
  }else ap=(bd.pnl_180d||[]).map(d=>({t:Number(d.dateTime),pnl:Number(d.value)}));
- const roiKey=S.period==='90d'&&bd.roi_90d?'roi_90d':'roi_180d';
- ar=(bd[roiKey]||[]).map(d=>({t:Number(d.dateTime),roi:Number(d.value)/100}));
- // Align Aoying ROI to the same daily timestamps for rebasing.
+ ar=(bd.roi_180d||[]).map(d=>({t:Number(d.dateTime),roi:Number(d.value)/100}));
  const amap=new Map(ap.map(p=>[day(p.t),p]));
  ar.forEach(r=>{const p=amap.get(day(r.t));if(p)p.roi=r.roi;});
  let A;
  if(S.period==='since'){
-  A={pnl:ap.map(p=>({t:Math.max(start,p.t),v:p.pnl})),roi:ar.map(p=>({t:Math.max(start,p.t),v:p.roi/1}))};
+  A={pnl:ap.map(p=>({t:Math.max(start,p.t),v:p.pnl})),roi:ar.map(p=>({t:Math.max(start,p.t),v:p.roi}))};
   if(A.pnl.length&&A.pnl[0].t>start)A.pnl.unshift({t:start,v:0});
   if(A.roi.length&&A.roi[0].t>start)A.roi.unshift({t:start,v:0});
  }else{
-  A=rebase(ap,start,end,false);
-  if(S.period==='90d'&&bd.roi_90d){
-   // Use the exchange's own 90-day ROI series.
-   A.roi=[{t:start,v:0},...bd.roi_90d.map(p=>({t:Number(p.dateTime),v:Number(p.value)/100})).filter(p=>p.t>start)];
-  }
+  A=rebase(ap,start,end,'aoying');
  }
- const key=S.period==='since'?'all':S.period;
- const OO=rebase(key==='all'?extendedAll('okx'):curve('okx',key).points,start,end,exact);
- const OB=rebase(key==='all'?extendedAll('binance'):curve('binance',key).points,start,end,exact);
+ const OO=rebase(periodCurve('okx'),start,end,'okx');
+ const OB=rebase(periodCurve('binance'),start,end,'binance');
  return {A,OO,OB,Acomb:A.pnl,Ocomb:combine([OO.pnl,OB.pnl],start,end)};
 }
 
@@ -405,24 +450,50 @@ function renderCompare(){
  const {start,end}=period();
  const at=aTrades().filter(r=>r.closed_ms>=start&&r.closed_ms<=end),ot=(o.positions||[]).filter(r=>r.closed_ms>=start&&r.closed_ms<=end);
  const as=stats(at),os=stats(ot);
- let h='<div class="hero mv-hero">'+staleNotes()+'<div class="verdict"><div class="mv-kicker">'+T('核心结论','Key takeaway')+'</div><h1 class="mv-title">'+headline+'</h1><p class="mut">'+periodLabel()+T('，按已平仓记录统计：熬鹰 ','，')+'</p></div></div>';
- // Replace the final paragraph with a complete bilingual sentence.
- const para=T(periodLabel()+'已平仓记录：熬鹰 '+as.n+' 笔，已实现盈亏 '+SM(as.pnl)+' U，胜率 '+PC(as.win)+'；欧阳拽白 '+os.n+' 笔，已实现盈亏 '+SM(os.pnl)+' U，胜率 '+PC(os.win)+'。',
- periodLabel()+', closed trades: Aoying '+as.n+' trades, realized PnL '+SM(as.pnl)+' U, win rate '+PC(as.win)+'; Ouyang '+os.n+' trades, realized PnL '+SM(os.pnl)+' U, win rate '+PC(os.win)+'.');
- h=h.slice(0,h.lastIndexOf('<p class="mut">'))+'<p class="mut">'+para+'</p></div></div>';
+ const ac=accountSeries();
+ const endV=pts=>pts&&pts.length?last(pts).v:null;
+ const ab=at.filter(r=>r.exchange==='Binance'),ao=at.filter(r=>r.exchange==='OKX');
+ const abP=sum(ab,r=>r.pnl),aoP=sum(ao,r=>r.pnl);
+ const summaryTable='<div class="mv-summary">'+table(
+  [T('口径','Basis'),'<span class="mv-col-a">'+T('熬鹰','Aoying')+'</span>','<span class="mv-col-o">'+T('欧阳拽白','Ouyang')+'</span>'],
+  [
+   '<tr><th scope="row">'+T('账户曲线收益','Account curve PnL')+'</th><td><b>'+SM(endV(ac.A.pnl))+' U</b><div class="mut mv-small">'+T('币安带单，含浮动盈亏','Binance copy trading, incl. unrealized PnL')+'</div></td><td><b>'+SM(endV(ac.Ocomb))+' U</b><div class="mut mv-small">OKX '+SM(endV(ac.OO.pnl))+' U · '+T('币安 ','Binance ')+SM(endV(ac.OB.pnl))+' U</div></td></tr>',
+   '<tr><th scope="row">'+T('已平仓明细','Closed-trade records')+'</th><td><b>'+SM(as.pnl)+' U</b><div class="mut mv-small">'+as.n+T(' 笔 · 胜率 ',' records · win rate ')+PC(as.win)+'<br>'+T('币安 ','Binance ')+SM(abP)+' U · OKX '+SM(aoP)+' U</div></td><td><b>'+SM(os.pnl)+' U</b><div class="mut mv-small">'+os.n+T(' 笔 · 胜率 ',' records · win rate ')+PC(os.win)+'<br>'+T('仅 OKX','OKX only')+'</div></td></tr>'
+  ],'mv-profile')+'</div>';
+ let explain=T('两种口径不同：账户曲线包含浮动盈亏及账户内其他收益变化；已平仓明细只累计所选期间内可获取的平仓记录。','The two measures differ: account curves include unrealized PnL and other changes in account performance; closed-trade records include only available closing records within the selected period.');
+ const fullA=(D.extras||{}).full||{};
+ if(S.period==='since'){
+  explain+=T(' 熬鹰的币安逐笔明细从 2026-07-31 开始，6 月 3 日至 7 月 30 日的币安账户收益 '+M(fullA.pre_window_pnl)+' U 仅体现在账户曲线中。',' Aoying’s detailed Binance records begin on 2026-07-31; Binance account PnL of '+M(fullA.pre_window_pnl)+' U from June 3 to July 30 appears only in the account curve.');
+ }
+ explain+=T(' 熬鹰的已平仓明细还包含其 OKX 账户，而账户曲线不含该账户；欧阳拽白的账户曲线包含币安聪明钱，已平仓明细不含该账户。',' Aoying’s closed trades also include Aoying’s OKX account, which is excluded from Aoying’s account curve. Ouyang’s account curve includes Binance Smart Money, which is excluded from Ouyang’s closed trades.');
+ let h='<div class="hero mv-hero">'+staleNotes()+'<div class="verdict"><div class="mv-kicker">'+T('核心结论','Key takeaway')+' · '+periodLabel()+'</div><h1 class="mv-title">'+headline+'</h1>'+summaryTable+'<p class="mv-small mv-explain">'+T('账户曲线包含浮动盈亏；已平仓明细只统计可获取的平仓记录，两者覆盖的账户和时间范围不同。','Account curves include unrealized PnL; closed-trade records include only available closings. The accounts and time ranges covered differ.')+'</p><details class="mv-explain-more"><summary>'+T('两种口径的具体差异','Details of the two measures')+'</summary><p class="mv-small mv-explain">'+explain+'</p></details></div></div>';
 
  h+=sec('mv-c-current',T('当前持仓对照','Current positions compared'),T('熬鹰的币安持仓由公开订单推断；欧阳拽白的 OKX 持仓为交易所公开数据。','Aoying’s Binance positions are inferred from public orders; Ouyang’s OKX positions are disclosed by the exchange.'),
  '<div class="mv-livebar">'+liveBadge()+'</div>'+
- (overlaps.length?'<div class="mv-relations">'+overlaps.map(a=>{const r=relation(a,A,B);return '<span class="mv-rel '+r+'"><b>'+E(a)+'</b> '+relText(r)+'</span>';}).join('')+'</div>':'')+
- '<div class="grid g2"><div><h3 class="mv-col-a">'+T('熬鹰','Aoying')+' <small>'+T('浮动盈亏合计 ','Total unrealized PnL ')+'<span id="mvAUp"></span></small></h3><div class="mv-stack">'+(A.length?positionCards(A,'a'):'<div class="card mut">'+T('当前没有推断出的持仓，也没有公开的 OKX 持仓。','No inferred positions or public OKX positions currently.')+'</div>')+'</div></div>'+
- '<div><h3 class="mv-col-o">'+T('欧阳拽白','Ouyang')+' <small>'+T('浮动盈亏合计 ','Total unrealized PnL ')+'<span id="mvOUp"></span></small></h3><div class="mv-stack">'+(B.length?positionCards(B,'b'):emptyO())+'</div><p class="mut mv-small">'+T('欧阳拽白的币安聪明钱逐笔持仓未免登录公开，因此未列入。','Ouyang’s Binance Smart Money position details are not available without signing in and are not included.')+'</p></div></div>');
+ '<div class="mv-pairs"><div class="mv-pair mv-pair-head"><h3 class="mv-col-a">'+T('熬鹰','Aoying')+' <small>'+T('浮动盈亏合计 ','Total unrealized PnL ')+'<span id="mvAUp"></span></small></h3><h3 class="mv-col-o">'+T('欧阳拽白','Ouyang')+' <small>'+T('浮动盈亏合计 ','Total unrealized PnL ')+'<span id="mvOUp"></span></small></h3></div>'+
+ (()=>{
+  const rank=x=>{const r=relation(x,A,B);return r==='opposite'?0:r==='same'||r==='mixed'?1:2;};
+  const order=common.slice().sort((x,y)=>rank(x)-rank(y));
+  // Register every card with a stable index before grouping by asset.
+  A.forEach((p,i)=>shown['a'+i]=p);B.forEach((p,i)=>shown['b'+i]=p);
+  const cell=(list,prefix,asset,who)=>{
+   const cards=list.map((p,i)=>p.asset===asset?posCard(p,i,prefix):'').join('');
+   return '<div class="mv-stack"><div class="mv-mobile-who '+ (prefix==='a'?'mv-col-a':'mv-col-o')+'">'+who+'</div>'+
+    (cards||'<div class="card mut mv-absent">'+T('没有 '+E(asset)+' 的公开或推断持仓','No public or inferred '+E(asset)+' position')+'</div>')+'</div>';
+  };
+  if(!order.length)return '<div class="mv-pair"><div class="card mut">'+T('当前没有推断出的持仓，也没有公开的 OKX 持仓。','No inferred positions or public OKX positions currently.')+'</div>'+emptyO()+'</div>';
+  return order.map(asset=>{
+   const r=relation(asset,A,B);
+   return '<div class="mv-pair-label"><b>'+E(asset)+'</b> <span class="mut">'+(r==='none'?T('仅一方持有','Held by one trader'):relText(r))+'</span></div><div class="mv-pair">'+
+    cell(A,'a',asset,T('熬鹰','Aoying'))+cell(B,'b',asset,T('欧阳拽白','Ouyang'))+'</div>';
+  }).join('');
+ })()+'</div><p class="mut mv-small">'+T('重合品种排在前面。熬鹰的币安持仓使用币安合约最新价，OKX 持仓使用 OKX 标记价格。欧阳拽白的币安聪明钱逐笔持仓未免登录公开，因此未列入。','Overlapping assets are shown first. Aoying’s Binance positions use Binance futures last prices; OKX positions use OKX mark prices. Ouyang’s Binance Smart Money position details are not available without signing in and are not included.')+'</p>');
 
- h+=sec('mv-c-curves',T('同周期收益对比','Performance over the same period'),T('所有周期同时作用于下方的收益曲线、策略画像和持仓时间线。','The selected period applies to the performance chart, strategy profile and position timeline below.'),
+ h+=sec('mv-c-curves',T('同周期收益对比','Performance over the same period'),T('所选周期同时作用于顶部结论、收益曲线、策略画像和持仓时间线。','The selected period applies to the summary above, the performance chart, strategy profile and position timeline.'),
  '<div class="card">'+tabs('period',[['since',T('2026-06-03 至今','Since 2026-06-03')],['30d',T('30 天','30 days')],['90d',T('90 天','90 days')]],S.period)+
  '<div class="mv-controls">'+tabs('cmpType',[['account',T('交易所账户曲线','Exchange account curves')],['closed',T('已平仓累计盈亏','Cumulative closed-trade PnL')]],S.cmpType)+
  (S.cmpType==='account'?tabs('metric',[['pnl',T('盈亏金额','PnL amount')],['roi',T('收益率','Return %')]],S.metric):'')+'</div><div id="mvCmpChart"></div><div id="mvCmpNote" class="mut mv-small"></div></div>');
 
- const ac=accountSeries();
  const span=Math.max(1,(end-start)/DAY);
  const freq=s=>F(s.n/span*7,1);
  const top=s=>s.top.length?s.top.map(x=>E(x[0])+' ('+x[1]+')').join(', '):'–';
@@ -446,7 +517,7 @@ function renderCompare(){
  (ok(((D.okx||{}).overview||{}).equity)?'<br>'+T('OKX 权益 ','OKX equity ')+F(D.okx.overview.equity)+' U<br><b>'+T('合计 ','Combined ')+F(Number(aLead.margin_balance||0)+Number(D.okx.overview.equity))+' U</b>':''),
  T('两账户合计 ','Combined ')+F((O.combined||{}).total)+' U')
  ];
- h+=sec('mv-c-profile',T('策略画像对比','Strategy profile comparison'),periodLabel()+T('内平仓的记录。盈亏比 = 平均盈利 ÷ 平均亏损；盈利因子 = 总盈利 ÷ 总亏损。',' — records closed in this period. Payoff ratio = average win ÷ average loss; profit factor = gross profit ÷ gross loss.'),
+ h+=sec('mv-c-profile',T('策略画像对比','Strategy profile comparison'),periodLabel()+T('内平仓的记录。盈亏比 = 平均盈利 ÷ 平均亏损；盈利因子 = 总盈利 ÷ 总亏损。交易频率按所选期间的全部天数计算；熬鹰 2026-07-31 之前缺少币安逐笔明细，因此全周期频率偏低。',' — records closed in this period. Payoff ratio = average win ÷ average loss; profit factor = gross profit ÷ gross loss. Frequency uses all days in the selected period; Aoying’s full-period frequency is understated because detailed Binance records before 2026-07-31 are unavailable.'),
  table([T('指标','Metric'),'<span class="mv-col-a">'+T('熬鹰','Aoying')+'</span>','<span class="mv-col-o">'+T('欧阳拽白','Ouyang')+'</span>'],profileRows,'mv-profile'));
 
  const allA=aTrades(),allO=o.positions||[];
@@ -482,14 +553,14 @@ function drawCompare(){
    series=[{name:T('熬鹰 · 币安带单','Aoying · Binance copy trading'),color:'#f0b90b',pts:a.A.roi},
     {name:T('欧阳拽白 · OKX','Ouyang · OKX'),color:'#3b82f6',pts:a.OO.roi},
     {name:T('欧阳拽白 · 币安聪明钱','Ouyang · Binance Smart Money'),color:'#a78bfa',pts:a.OB.roi}];
-   note=T('各账户分别展示收益率。30 天和 90 天的欧阳数据采用交易所对应周期曲线；其余区间按曲线起点重新计算，为近似值。熬鹰 30 天收益率由全周期曲线换算。熬鹰起始本金较小且此后有多次出入金，其全周期收益率因此失真，比较时建议参考盈亏金额。','Returns are shown separately for each account. Ouyang’s 30-day and 90-day figures use the exchange curves for those periods; other intervals are rebased to the start of the period and are approximate. Aoying’s 30-day return is derived from the full-period curve. Aoying started with a small amount of capital and made several transfers, which distorts the full-period return; PnL amounts are more informative for comparison.');
+   note=T('各账户分别展示收益率，均从所选期间的共同起点重新计算，为近似值。欧阳拽白自 2026-06-03 起的币安收益率，以起点附近的币安保证金余额为基数。熬鹰起始本金较小且此后有多次出入金，其全周期收益率因此失真，比较时建议参考盈亏金额。','Returns are shown separately for each account and rebased to the same start of the selected period; values are approximate. Ouyang’s Binance return since 2026-06-03 uses the Binance margin balance near the start as its base. Aoying started with a small amount of capital and made several transfers, which distorts the full-period return; PnL amounts are more informative for comparison.');
    lineChart($('#mvCmpChart'),series,{start,end,percent:true});
   }else{
    series=[{name:T('熬鹰 · 币安带单','Aoying · Binance copy trading'),color:'#f0b90b',pts:a.A.pnl},
     {name:T('欧阳拽白 · 两账户合计','Ouyang · both accounts'),color:'#3b82f6',pts:a.Ocomb},
     {name:T('欧阳拽白 · OKX','Ouyang · OKX'),color:'#60a5fa',pts:a.OO.pnl,dash:true},
     {name:T('欧阳拽白 · 币安聪明钱','Ouyang · Binance Smart Money'),color:'#a78bfa',pts:a.OB.pnl,dash:true}];
-   note=T('交易所账户曲线包含浮动盈亏，各曲线在所选期间起点归零。熬鹰此处仅含币安带单账户；其 OKX 已实现盈亏可在「已平仓累计盈亏」中查看。','Exchange account curves include unrealized PnL and start at zero for the selected period. Aoying’s line here covers Binance copy trading only; Aoying’s OKX realized PnL is included under cumulative closed-trade PnL.');
+   note=T('交易所账户曲线包含浮动盈亏。各交易所公布的周期起点不同，本图统一从 '+dt(start)+' (UTC+8) 起归零；起点位于两个采样点之间时按线性插值估算。因此这里的 30 天、90 天数值可能与欧阳拽白页面上交易所直接公布的周期数值略有不同。熬鹰此处仅含币安带单账户。','Exchange account curves include unrealized PnL. Exchanges use different starting points for their reported periods; this chart resets every series to zero at '+dt(start)+' (UTC+8), using linear interpolation when the start falls between observations. The 30-day and 90-day values may therefore differ from the exchange-reported periods on Ouyang’s page. Aoying’s line here covers Binance copy trading only.');
    lineChart($('#mvCmpChart'),series,{start,end});
   }
  }
@@ -505,8 +576,10 @@ function drawTimeline(){
  oPositions().filter(p=>p.asset===asset).forEach(p=>B.push({...p,s:Math.max(start,p.opened_ms||start),e:end,open:true}));
  const valid=r=>r.e>=start&&r.s<=end&&r.e>=r.s&&(r.closed_ms?r.closed_ms>=start:true);
  const aa=A.filter(valid),bb=B.filter(valid);
- let same=0,opp=0;
- aa.forEach(a=>bb.forEach(b=>{const overlap=Math.min(a.e,b.e)-Math.max(a.s,b.s);if(overlap>0){if(a.side===b.side)same+=overlap;else opp+=overlap;}}));
+ const intervals={same:[],opp:[]};
+ aa.forEach(a=>bb.forEach(b=>{const x=Math.max(a.s,b.s),y=Math.min(a.e,b.e);if(y>x)intervals[a.side===b.side?'same':'opp'].push([x,y]);}));
+ const union=list=>{let total=0,endAt=-Infinity;list.sort((a,b)=>a[0]-b[0]).forEach(([x,y])=>{if(y>endAt){total+=y-Math.max(x,endAt);endAt=y;}});return total;};
+ const same=union(intervals.same),opp=union(intervals.opp);
  const X=t=>((t-start)/(end-start)*100).toFixed(3);
  const lane=(name,rows)=>'<div class="mv-lane"><div class="mv-lane-name">'+name+'</div><div class="mv-lane-track">'+(rows.length?rows.map(r=>{
   const title=name+' · '+asset+' · '+side(r.side)+(r.inferred?T('（推断）',' (inferred)'):'')+' · '+dt(r.opened_ms)+' → '+(r.open?T('当前','now'):dt(r.closed_ms))+(r.open?'':' · '+M(r.pnl)+' U');
@@ -516,7 +589,7 @@ function drawTimeline(){
  $('#mvTimeline').innerHTML=lane(T('熬鹰','Aoying'),aa)+lane(T('欧阳拽白','Ouyang'),bb)+
  '<div class="mv-axis"><span>'+day(start)+'</span><span>'+day((start+end)/2)+'</span><span>'+day(end)+'</span></div>'+
  '<div class="legend"><span><i class="dot" style="background:#16c784"></i>'+T('多','Long')+'</span><span><i class="dot" style="background:#ea3943"></i>'+T('空','Short')+'</span><span>'+T('斜线：推断持仓','Hatched: inferred position')+'</span></div>'+
- '<p class="mut mv-small">'+T('重叠时长（按记录累加）：同向 ','Overlapping time (summed across records): same direction ')+hold(same/3600e3)+T('，反向 ',', opposite directions ')+hold(opp/3600e3)+'。</p>'+
+ '<p class="mut mv-small">'+T('重叠时长：同向 ','Overlapping time: same direction ')+hold(same/3600e3)+T('，反向 ',', opposite directions ')+hold(opp/3600e3)+'。</p>'+
  (recent.length?'<details><summary>'+T('最近 '+recent.length+' 条持仓记录','Latest '+recent.length+' position records')+'</summary>'+table([T('交易者','Trader'),T('方向','Direction'),T('开仓','Opened'),T('平仓','Closed'),T('已实现盈亏 (U)','Realized PnL (U)')],recent.map(r=>'<tr><td class="nw">'+r.who+'</td><td class="nw">'+sideTag(r.side)+(r.inferred?' <span class="unv">'+T('推断','Inferred')+'</span>':'')+'</td><td class="nw">'+dt(r.opened_ms)+'</td><td class="nw">'+(r.open?T('持仓中','Open'):dt(r.closed_ms))+'</td><td>'+(r.open?'–':SM(r.pnl))+'</td></tr>'))+'</details>':'');
  if(C.lang()==='en'){const p=$('#mvTimeline p');p.textContent=p.textContent.replace(/。$/,' .').replace(' .','.');}
 }
@@ -549,6 +622,8 @@ function applyLive(){
   const el=document.querySelector('[data-pos="'+id+'"]');if(!el)return;
   const c=calc(p),set=(f,v)=>{const x=el.querySelector('[data-f="'+f+'"]');if(x)x.textContent=v;return x;};
   set('price',PX(c.price));set('notional',F(c.notional)+' U');
+  if(ok(c.margin))set('margin',F(c.margin)+' U');
+  if(p.contract==='inverse'&&c.price)set('qty',Q(c.notional/c.price)+' '+p.asset);
   const u=set('upnl',M(c.upnl)+' U');if(u)u.className=CL(c.upnl);
   const r=set('ratio',PC(c.ratio,2,true));if(r)r.className=CL(c.ratio);
  });
@@ -603,7 +678,8 @@ function render(){
  if(!O){
   $('#app').innerHTML='<div class="loading">'+T('正在加载…','Loading…')+'</div>';
   if(!loading)loading=fetch('data/ouyang.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(String(r.status));return r.json();});
-  loading.then(d=>{O=d;if(VIEW!=='aoying'){render();startLive();}}).catch(()=>{
+  loading.then(d=>{O=d;if(VIEW!=='aoying'){render();startLive();}}).catch((err)=>{
+   console.error(err);
    loading=null;if(VIEW!=='aoying')$('#app').innerHTML='<div class="loading">'+T('欧阳拽白的数据暂时无法加载。','Ouyang’s data is temporarily unavailable.')+'</div>';
   });
   return;

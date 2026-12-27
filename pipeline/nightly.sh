@@ -12,12 +12,31 @@ flock -w 1800 9 || { echo "FAIL: pipeline lock busy for 30 min"; exit 1; }
 [ -f /workspace/aoying/scripts/.env.local ] && . /workspace/aoying/scripts/.env.local
 : "${KEY:?set KEY in .env.local}" "${HOST:?set HOST in .env.local}"; PORT=${PORT:-1088}
 OPENED=0
+cleanup(){ [ "$OPENED" = 1 ] && pkill -f "ssh -i $KEY .* -D 127.0.0.1:$PORT" ; true; }
+OUYANG_DONE=0
+refresh_ouyang(){
+ OUYANG_DONE=1
+ cd /workspace/aoying/scripts
+ timeout -k 10 180 python3 /workspace/aoying/scripts/ouyang.py --full 9>&- || {
+   echo "WARN: Ouyang refresh failed or timed out; keeping previous data"
+   timeout -k 5 15 python3 /workspace/aoying/scripts/ouyang.py --mark-stale 9>&- || echo "WARN: could not mark Ouyang data stale"
+ }
+}
+finish(){
+ local rc=$?
+ trap - EXIT
+ if [ "$OUYANG_DONE" = 0 ]; then
+   echo "WARN: Aoying pipeline stopped early; refreshing Ouyang independently (published on the next successful run)"
+   refresh_ouyang || true
+ fi
+ cleanup
+ exit "$rc"
+}
+trap finish EXIT
 if ! curl -s -m 8 --socks5-hostname 127.0.0.1:$PORT https://fapi.binance.com/fapi/v1/ping >/dev/null 2>&1; then
   ssh -i "$KEY" -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -f -N -D 127.0.0.1:$PORT "$HOST" || { echo "FAIL: cannot open SOCKS tunnel"; exit 1; }
   OPENED=1; sleep 2
 fi
-cleanup(){ [ "$OPENED" = 1 ] && pkill -f "ssh -i $KEY .* -D 127.0.0.1:$PORT" ; true; }
-trap cleanup EXIT
 python3 collect.py 2>collect.err; RC=$?; cat collect.err
 [ $RC = 0 ] || { echo "FAIL: collect"; exit 1; }
 NWARN=$(grep -c '^WARN' collect.err 2>/dev/null || true)
@@ -50,11 +69,7 @@ else:
     s=o['stats']; print(f"okx: fetched {o['fetched_sgt']} | {s['all']['n']} closed, this month {s['this_month']['n']} / {s['this_month']['pnl']:+,} U, open {len(o['open_positions'])} (included in the top cross-exchange totals)")
 PY
 # Ouyang is independent: a failure or timeout keeps the previous snapshot and never blocks Aoying.
-cd /workspace/aoying/scripts
-timeout -k 10 180 python3 /workspace/aoying/scripts/ouyang.py --full 9>&- || {
-  echo "WARN: Ouyang refresh failed or timed out; keeping previous data"
-  timeout -k 5 15 python3 /workspace/aoying/scripts/ouyang.py --mark-stale 9>&- || echo "WARN: could not mark Ouyang data stale"
-}
+refresh_ouyang
 # keep a copy of the pipeline (minus logs, local secrets and caches) in the repo
 python3 /workspace/aoying/scripts/sync_pipeline.py || echo 'WARN: pipeline mirror failed'
 cd /workspace/aoying/site-repo

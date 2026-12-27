@@ -124,7 +124,8 @@ def normalize(p,prices):
     return dict(id=str(p['posId']),inst=inst,asset=asset_of(inst),side='Long' if side=='long' else 'Short' if side=='short' else 'Unknown',
         contract='inverse' if inv else 'linear',margin_ccy=ccy,lever=num(p.get('lever')),margin_mode=p.get('mgnMode'),
         opened_ms=o,closed_ms=c,opened_sgt=sgt(o),closed_sgt=sgt(c),open_px=op,close_px=cl,
-        qty=round(qty,6),notional=round(notional,2),pnl_native=realized,fx=fx,
+        qty=round(qty,6),contracts=closed,ct_val=ct,notional=round(notional,2),
+        closed_notional=round(closed*ct if inv else closed*ct*op,2),pnl_native=realized,fx=fx,
         pnl=round(realized*fx,2),price_pnl=round(num(p.get('pnl'))*fx,2),
         fee=round(num(p.get('fee'))*fx,2),funding=round(num(p.get('fundingFee'))*fx,2),
         roi=num(p.get('pnlRatio'),None),close_type=p.get('closeType'),
@@ -143,7 +144,11 @@ def stats(rows):
         avg_hold_h=round(sum(r['hold_h'] for r in rows)/n,2) if n else None,
         median_hold_h=round(statistics.median(r['hold_h'] for r in rows),2) if n else None,
         median_lever=statistics.median(r['lever'] for r in rows) if n else None,
-        max_drawdown=round(dd,2),liquidations=sum(bool(r['liquidated']) for r in rows))
+        max_drawdown=round(dd,2),liquidations=sum(bool(r['liquidated']) for r in rows),
+        avg_win=round(sum(wins)/len(wins),2) if wins else None,
+        avg_loss=round(sum(losses)/len(losses),2) if losses else None,
+        max_win=round(max(wins),2) if wins else None,max_loss=round(min(losses),2) if losses else None,
+        partial_closes=sum(r['close_type']=='partClose' for r in rows))
 
 def group(rows,key):
     g={}
@@ -156,20 +161,32 @@ def curve_dd(points):
         v=p['pnl'];peak=max(peak,v);dd=min(dd,v-peak)
     return round(dd,2)
 
+def unresolved_positions(current,rows,prev):
+    """Previously visible positions that disappeared without a full closing record."""
+    if current:return []
+    prev=prev or {}
+    before=prev.get('open_positions') or prev.get('pending_positions') or []
+    pending=[]
+    for b in before:
+        match=any(r['close_type']!='partClose' and r['inst']==b['inst'] and
+                  (r['id']==b['id'] or r['opened_ms']==b['opened_ms'] or
+                   (r['closed_ms']>=b['opened_ms'] and r['side']==b['side'] and
+                    r['closed_ms']>=int(b.get('_missing_since') or prev.get('positions_checked_ms') or 0)-3600000))
+                  for r in rows)
+        if not match:
+            item=dict(b)
+            item.setdefault('_missing_since',int(prev.get('positions_checked_ms') or time.time()*1000))
+            pending.append(item)
+    return pending
+
 def position_state(current,rows,prev):
     if current:return 'open','visible'
-    before=(prev or {}).get('open_positions') or []
+    prev=prev or {}
+    before=prev.get('open_positions') or prev.get('pending_positions') or []
     if before:
-        closed=0
-        for b in before:
-            match=any(r['close_type']!='partClose' and r['inst']==b['inst'] and
-                      (r['id']==b['id'] or r['opened_ms']==b['opened_ms'] or
-                       (r['closed_ms']>=b['opened_ms'] and r['side']==b['side'] and r['closed_ms']>=int((prev or {}).get('positions_checked_ms') or 0)-3600000))
-                      for r in rows)
-            closed+=int(match)
-        if closed==len(before):return 'flat','closing_records'
+        if not unresolved_positions(current,rows,prev):return 'flat','closing_records'
         return 'unknown','missing_closing_records'
-    if (prev or {}).get('position_status')=='flat':return 'flat','previous_confirmed_flat'
+    if prev.get('position_status')=='flat':return 'flat','previous_confirmed_flat'
     return 'unknown','empty_response'
 
 def fetch_okx(prev,full):
@@ -233,6 +250,7 @@ def fetch_okx(prev,full):
     for r in rows:monthly.setdefault(r['closed_sgt'][:7],[]).append(r)
     return dict(url=f'https://www.okx.com/zh-hans/orbit/user/{AUTHOR}',unique_name=UID,author_id=AUTHOR,
         nickname='逍遥散人（元婴中期）',open_positions=opened,position_status=status,position_status_reason=reason,
+        pending_positions=unresolved_positions(opened,rows,prev),
         positions_checked_ms=int(time.time()*1000),
         leverage=dict(long=num(cur[0].get('longLever'),None) if cur else None,short=num(cur[0].get('shortLever'),None) if cur else None),
         assets=assets,overview=dict(equity=num(ov.get('equity'),None),pnl=num(ov.get('pnl'),None),
