@@ -324,6 +324,11 @@ def main():
         unrealized_okx=round(sum(p['upnl'] for p in o.get('open_positions') or []),2) if o.get('open_positions') is not None else None)
     d['fetched_sgt']=stamp
     try:
+        import ouyang_activity
+        ouyang_activity.track(d)
+    except Exception as e:
+        print('WARN: Ouyang position tracking unavailable:',repr(e))
+    try:
         import ouyang_deep
         ouyang_deep.attach(d)
     except Exception as e:

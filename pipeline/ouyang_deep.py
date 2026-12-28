@@ -247,6 +247,11 @@ def build(d):
 
 def attach(d):
  try:
+  import ouyang_activity
+  ouyang_activity.attach(d)
+ except Exception as e:
+  print('WARN: Ouyang activity unavailable:',repr(e))
+ try:
   d.setdefault('okx',{})['deep']=build(d)
  except Exception as e:
   prev=None
