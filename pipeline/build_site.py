@@ -15,6 +15,15 @@ for f in ['okx','disclosures']:
 try:
     if os.path.exists(f'{SD}/ouyang.json'):
         _oy=json.load(open(f'{SD}/ouyang.json'))
+        try:
+            import sys as _ds
+            _ddir=os.path.dirname(os.path.abspath(__file__))
+            if _ddir not in _ds.path:_ds.path.insert(0,_ddir)
+            import ouyang_deep as _od
+            _od.attach(_oy)
+            import ouyang as _om
+            _om.save(f'{SD}/ouyang.json',_oy)
+        except Exception as e:print('WARN Ouyang deep analysis',e)
         _tmp=f'{R}/data/.ouyang.json.tmp'
         with open(_tmp,'w') as _fh:json.dump(_oy,_fh,ensure_ascii=False,separators=(',',':'))
         os.replace(_tmp,f'{R}/data/ouyang.json')

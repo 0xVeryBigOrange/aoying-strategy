@@ -199,6 +199,8 @@ function distribution(title,groups,label){
 
 const ADV=window.createAdvancedView({T,E,F,M,PC,SM,K,CL,dt,day,sec,table,lineChart,sideTag,hold,
  period:()=>S.period,view:()=>VIEW});
+const OD=window.createOuyangDeep?window.createOuyangDeep({T,E,F,M,PC,SM,K,CL,dt,day,sec,table,lineChart,sideTag,hold,link,PX}):null;
+const od=(k,o)=>OD&&o&&o.deep?OD.render(k,o):'';
 function renderOuyang(){
  const o=O.okx||{},b=O.binance||{},co=O.combined||{},st=o.stats||{},rows=o.positions||[],ps=oPositions();
  const first=rows.length?rows[rows.length-1].opened_sgt.slice(0,10):'–';
@@ -232,6 +234,7 @@ function renderOuyang(){
   '<p class="mut mv-small">'+T('价格采用 OKX 标记价格。收益率 = 浮动盈亏 ÷ 按开仓均价和杠杆计算的初始保证金，与 OKX 的收益率口径一致；仓位保证金按当前价格显示。','Prices are OKX mark prices. Return = unrealized PnL ÷ initial margin calculated from the entry price and leverage, consistent with OKX. Position margin is shown at the current price.')+'</p>'+
   '<p class="note">'+T('币安聪明钱的逐笔持仓需要登录后查看，本页仅展示其免登录可获取的保证金余额和收益曲线。','Binance Smart Money position details require signing in; this page shows the margin balance and performance curves available without signing in.')+'</p>');
 
+ h+=od('core',o)+od('profit',o);
  h+=sec('mv-stats',T('OKX 历史平仓统计','OKX closed-trade statistics'),
   T('共 '+rows.length+' 条公开平仓记录，起始于 '+first+'，其中 '+rows.filter(r=>r.close_type==='partClose').length+' 条为部分平仓。每条记录单独计入统计；币本位合约的盈亏、手续费和资金费均按平仓价格换算为美元。',rows.length+' public closing records since '+first+', including '+rows.filter(r=>r.close_type==='partClose').length+' partial closes. Each record is counted separately. Coin-margined PnL, fees and funding are converted to USD at the closing price.'),
   '<div class="grid g4 mv-kpis">'+
@@ -245,23 +248,27 @@ function renderOuyang(){
   kpi(T('资金费','Funding'),SM(st.funding)+' U',T('强平记录 ','Liquidations: ')+F(st.liquidations))+
   '</div>'+(rows.length?'<p class="mut mv-small">'+T('平均盈利 ','Average win ')+SM(sum(rows.filter(r=>r.pnl>0),r=>r.pnl)/(st.wins||1))+T(' U · 平均亏损 ',' U · average loss ')+SM(sum(rows.filter(r=>r.pnl<0),r=>r.pnl)/(st.losses||1))+T(' U · 盈利因子 ',' U · profit factor ')+F(st.profit_factor,2)+T(' · 最大单条盈利 ',' · largest winning record ')+SM(Math.max(...rows.map(r=>r.pnl)))+T(' U · 最大单条亏损 ',' U · largest losing record ')+SM(Math.min(...rows.map(r=>r.pnl)))+T(' U · 杠杆中位数 ',' U · median leverage ')+Q(st.median_lever)+'x</p>':''));
 
+ h+=od('cases',o);
  h+=sec('mv-curves',T('收益曲线与回撤','Performance and drawdowns'),T('交易所曲线包含各时点的浮动盈亏；已实现曲线仅累计 OKX 平仓记录。','Exchange curves include unrealized PnL at each point; the realized curve accumulates OKX closing records only.'),
  '<div class="card">'+tabs('curveType',[['exchange',T('交易所收益曲线','Exchange curves')],['realized',T('OKX 已实现盈亏','OKX realized PnL')]],S.curveType)+
  tabs('curve',[['30d',T('30 天','30 days')],['90d',T('90 天','90 days')],['all',T('全部','All')]],S.curve)+'<div id="mvCurve"></div><div id="mvCurveNote" class="mut mv-small"></div></div>');
 
  const native=Object.entries(o.native_pnl||{}).map(([k,v])=>'<tr><td>'+E(k)+'</td><td>'+((o.positions||[]).filter(r=>r.margin_ccy===k).length)+'</td><td class="'+CL(v)+'">'+M(v,k==='USDT'?0:4)+' '+E(k)+'</td><td>'+SM(sum(rows.filter(r=>r.margin_ccy===k),r=>r.pnl))+' U</td></tr>');
+ h+=od('risk',o);
  h+=sec('mv-dist',T('品种、方向与合约类型','Assets, direction and contract types'),'',
  '<div class="grid g2">'+distribution(T('交易品种','Assets'),o.by_asset)+
  '<div class="mv-stack">'+distribution(T('多空方向','Direction'),o.by_side,side)+distribution(T('合约类型','Contract type'),o.by_contract,k=>k==='inverse'?T('币本位','Coin-margined'):T('U 本位','USDT-margined'))+'</div></div>'+
  '<h3>'+T('按结算币种区分的盈亏','PnL by settlement currency')+'</h3>'+table([T('结算币种','Currency'),T('记录数','Records'),T('原币盈亏','PnL in original currency'),T('折合美元','USD equivalent')],native));
 
  const assets=(o.assets||[]).slice().sort((a,b)=>(b.percent||0)-(a.percent||0));
+ h+=od('contracts',o);
  h+=sec('mv-assets',T('OKX 资产分布','OKX asset allocation'),T('公开账户披露的资产；美元价值按同步时的价格估算。','Assets disclosed by the public account; USD values are estimated at prices at the time of sync.'),
  '<div class="card">'+(assets.length?assets.map(a=>'<div class="mv-bar"><div><span><b>'+E(a.currency)+'</b> <span class="mut">'+Q(a.amount)+'</span></span><span>'+PC(a.percent)+' · '+(ok(a.value_usd)?F(a.value_usd)+' U':'–')+'</span></div><div class="mv-track"><i style="width:'+Math.max(0,Math.min(100,a.percent*100)).toFixed(1)+'%"></i></div></div>').join(''):T('暂无资产数据','No asset data'))+'</div>');
 
  const opts=(vals,cur,all)=>'<option value="">'+all+'</option>'+vals.map(v=>'<option value="'+E(v[0])+'"'+(v[0]===cur?' selected':'')+'>'+E(v[1])+'</option>').join('');
  const assetsList=[...new Set(rows.map(r=>r.asset))].sort();
  h+=ADV.placeholders('ouyang');
+ h+=od('x',o)+od('lessons',o);
  h+=sec('mv-history',T('OKX 历史平仓明细','OKX closing history'),T('时间均为 UTC+8。平仓数量为币数；币本位合约按合约面值换算。已实现盈亏已扣除手续费和资金费，收益率为 OKX 公布值。','All times are UTC+8. Closed quantities are in coins; coin-margined contracts are converted using their contract value. Realized PnL is after fees and funding; returns are as reported by OKX.'),
  '<div class="filters mv-filters"><select id="mvAsset" aria-label="'+T('品种','Asset')+'">'+opts(assetsList.map(a=>[a,a]),S.asset,T('全部品种','All assets'))+'</select>'+
  '<select id="mvSide" aria-label="'+T('方向','Direction')+'">'+opts([['Long',side('Long')],['Short',side('Short')]],S.side,T('全部方向','All directions'))+'</select>'+
@@ -276,6 +283,7 @@ function renderOuyang(){
  });
  drawHistory();
  ADV.mount('ouyang');
+ if(OD)OD.mount(o);
 }
 
 function closedCurve(rows,start,end){
@@ -678,7 +686,7 @@ function render(){
  document.title=title;
  $('#brandTitle').textContent=VIEW==='ouyang'?T('欧阳拽白 · 策略分析','Ouyang · Strategy Analysis'):T('熬鹰 vs 欧阳拽白','Aoying vs Ouyang');
  const nav=VIEW==='ouyang'?
-  [['mv-current',T('当前持仓','Positions')],['mv-stats',T('平仓统计','Statistics')],['mv-curves',T('收益曲线','Performance')],['mv-dist',T('交易分布','Distribution')],['mv-assets',T('资产分布','Assets')],...ADV.nav('ouyang'),['mv-history',T('历史平仓','History')]]:
+  [['mv-current',T('当前持仓','Positions')],['od-core',T('核心策略','Core strategy')],['od-profit',T('盈利结构','Profit structure')],['mv-stats',T('平仓统计','Statistics')],['od-cases',T('战役复盘','Key trades')],['mv-curves',T('收益曲线','Performance')],['od-risk',T('风控与回撤','Risk & drawdowns')],['mv-dist',T('交易分布','Distribution')],['od-contracts',T('币本位与成本','Contracts & costs')],['mv-assets',T('资产分布','Assets')],...ADV.nav('ouyang'),['od-x',T('X 言论对照','X posts')],['od-lessons',T('复盘要点','Takeaways')],['mv-history',T('历史平仓','History')]]:
   [['mv-c-current',T('当前持仓','Positions')],['mv-c-curves',T('收益对比','Performance')],['mv-c-profile',T('策略画像','Strategy')],['mv-c-time',T('持仓时间线','Timeline')],...ADV.nav('compare'),['mv-c-scope',T('数据口径','Data coverage')]];
  $('#nav').innerHTML=nav.map(n=>'<a href="#'+n[0]+'">'+n[1]+'</a>').join('');
  if(!O){
@@ -706,6 +714,6 @@ function mount(ctx,view){
  return true;
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&VIEW!=='aoying')refresh();});
-let rt=null;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!O||VIEW==='aoying')return;if(VIEW==='ouyang')drawOCurve();else drawCompare();},200);});
+let rt=null;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!O||VIEW==='aoying')return;if(VIEW==='ouyang'){drawOCurve();if(OD)OD.mount(O.okx||{});}else drawCompare();},200);});
 window.MultiView={mount,stop};
 })();

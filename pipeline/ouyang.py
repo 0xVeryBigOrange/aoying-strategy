@@ -297,7 +297,12 @@ def main():
         save(OUT,d);publish(d)
         return
     if '--publish-only' in sys.argv:
-        if prev:publish(prev)
+        if prev:
+            try:
+                import ouyang_deep
+                ouyang_deep.attach(prev)
+            except Exception as e:print('WARN: Ouyang deep analysis unavailable:',repr(e))
+            publish(prev)
         return
     d=copy.deepcopy(prev)
     d.update(trader='欧阳拽白',x='https://x.com/OuYangZhuaiBai')
@@ -318,6 +323,11 @@ def main():
         okx_equity=oe,binance_margin=bm,
         unrealized_okx=round(sum(p['upnl'] for p in o.get('open_positions') or []),2) if o.get('open_positions') is not None else None)
     d['fetched_sgt']=stamp
+    try:
+        import ouyang_deep
+        ouyang_deep.attach(d)
+    except Exception as e:
+        print('WARN: Ouyang deep analysis unavailable:',repr(e))
     d['stale']=bool(o.get('stale') or b.get('stale'))
     save(OUT,d);publish(d)
     try:
